@@ -1,6 +1,4 @@
 #include "glint.h"
-#include "recorder.h"
-#include <filesystem>
 #include "audiodevices.h"
 #include "config.h"
 #include "overlay.h"
@@ -390,12 +388,7 @@ void Glint::saveRecording(const QString &tempFile, QObject *context, std::functi
         const QString path = m_testSaveTo + QLatin1Char('.') + ext;
         m_testSaveTo.clear();
         QFile::remove(path);
-        if (QFile::rename(tempFile, path)) {
-            moved(tempFile, path);
-            notifySaved(path, {});
-        } else {
-            notifyError(QStringLiteral("Could not save %1").arg(path));
-        }
+        QFile::rename(tempFile, path) ? notifySaved(path, {}) : notifyError(QStringLiteral("Could not save %1").arg(path));
         QMetaObject::invokeMethod(context, [done = std::move(done)]() { done(); }, Qt::QueuedConnection);
         return;
     }
@@ -413,7 +406,6 @@ void Glint::saveRecording(const QString &tempFile, QObject *context, std::functi
             return;
         QFile::remove(path); // the dialog already asked before overwriting
         if (QFile::rename(tempFile, path)) {
-            moved(tempFile, path);
             notifySaved(path, {});
             return;
         }
@@ -421,23 +413,19 @@ void Glint::saveRecording(const QString &tempFile, QObject *context, std::functi
         QThreadPool::globalInstance()->start([this, tempFile, path]() {
             const bool ok = QFile::copy(tempFile, path);
             QFile::remove(tempFile);
-            QMetaObject::invokeMethod(this, [this, ok, path, tempFile]() {
-                if (ok)
-                    moved(tempFile, path);
+            QMetaObject::invokeMethod(this, [this, ok, path]() {
                 ok ? notifySaved(path, {}) : notifyError(QStringLiteral("Could not save %1").arg(path));
             });
         });
     });
-    connect(dlg, &QDialog::finished, context, [this, tempFile, handled, done = std::move(done)]() {
+    connect(dlg, &QDialog::finished, context, [tempFile, handled, done = std::move(done)]() {
         if (!*handled) {
             // Not saved: keep the last one around instead of losing it.
             const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
             QDir().mkpath(cache);
             const QString keep = QStringLiteral("%1/unsaved-recording.%2").arg(cache, QFileInfo(tempFile).suffix());
             QFile::remove(keep);
-            if (QFile::rename(tempFile, keep))
-                moved(tempFile, keep);
-            else
+            if (!QFile::rename(tempFile, keep))
                 QFile::remove(tempFile);
         }
         done();
@@ -500,53 +488,4 @@ QQuickWindow *Glint::openSettings(int page)
     m_settings->raise();
     m_settings->requestActivate();
     return m_settings;
-}
-
-void Glint::cropRecording(const QString &tempFile, const QMargins &margins, const QSize &frame)
-{
-    m_cropping.insert(tempFile, tempFile);
-    // The crop reads its own hard link (instant, no copy), so saving or
-    // renaming the recording meanwhile cannot pull the file away from it.
-    const QString source = tempFile + QStringLiteral(".src.mp4");
-    QFile::remove(source);
-    std::error_code linkError;
-    std::filesystem::create_hard_link(tempFile.toStdString(), source.toStdString(), linkError);
-    if (linkError) {
-        qWarning("glint: cannot crop the window frame: %s", linkError.message().c_str());
-        m_cropping.remove(tempFile);
-        return;
-    }
-    Recorder::cropFrame(source, margins, frame, this, [this, tempFile, source](const QString &cropped) {
-        QFile::remove(source);
-        const QString target = m_cropping.take(tempFile);
-        if (cropped.isEmpty())
-            return;
-        if (target.isEmpty() || !QFileInfo::exists(target)) {
-            QFile::remove(cropped); // deleted meanwhile
-            return;
-        }
-        // Atomic on the same file system: the file is whole at every moment.
-        std::error_code ec;
-        std::filesystem::rename(cropped.toStdString(), target.toStdString(), ec);
-        if (!ec)
-            return;
-        // Saved to another file system: copy next to it, then swap.
-        QThreadPool::globalInstance()->start([cropped, target]() {
-            const QString part = target + QStringLiteral(".part");
-            QFile::remove(part);
-            std::error_code ec2;
-            if (QFile::copy(cropped, part))
-                std::filesystem::rename(part.toStdString(), target.toStdString(), ec2);
-            QFile::remove(part);
-            QFile::remove(cropped);
-        });
-    });
-}
-
-void Glint::moved(const QString &from, const QString &to)
-{
-    for (auto it = m_cropping.begin(); it != m_cropping.end(); ++it) {
-        if (it.value() == from)
-            it.value() = to;
-    }
 }
