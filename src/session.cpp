@@ -96,6 +96,8 @@ void Session::setMode(Mode m)
         return;
     m_mode = m;
     if (m == Recording)
+        setSuspended(false); // started by shortcut while Settings is open: show the area
+    if (m == Recording)
         m_tick.start();
     else
         m_tick.stop();
@@ -802,10 +804,10 @@ void Session::openSettings()
 {
     // From the recording bar, straight to the Recording page.
     QQuickWindow *settings = m_glint->openSettings(frozen() ? -1 : 2);
-    if (!settings || !frozen())
-        return; // while recording the overlay clicks through: nothing in the way
-    // The frozen overlay covers every window: step aside while Settings is
-    // open and come back with the same picture and selection afterwards.
+    if (!settings || m_mode == Recording || m_mode == Paused)
+        return; // a running recording keeps its outline and controls visible
+    // Step aside while Settings is open (the frozen overlay would cover it)
+    // and come back with the same picture and selection afterwards.
     setSuspended(true);
     connect(settings, &QWindow::visibleChanged, this, [this](bool visible) {
         if (!visible)
@@ -913,7 +915,10 @@ void Session::startRecording()
 
 void Session::recordingFinished(const QString &tempFile)
 {
+    // The area and its toolbar step aside while the save dialog is open.
+    setSuspended(true);
     m_glint->saveRecording(tempFile, this, [this]() {
+        setSuspended(false);
         m_recorded = 0;
         Q_EMIT elapsedChanged();
         if (m_closeAfterSave)
