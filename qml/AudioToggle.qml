@@ -58,7 +58,12 @@ QQC2.AbstractButton {
                 }
             }
             QQC2.Label {
+                id: stateLabel
                 anchors.verticalCenter: parent.verticalCenter
+                // As wide as the longer of "on"/"off", so the button never changes size.
+                width: Math.ceil(Math.max(onText.advanceWidth, offText.advanceWidth))
+                TextMetrics { id: onText; font: stateLabel.font; text: toggle.label + " on" }
+                TextMetrics { id: offText; font: stateLabel.font; text: toggle.label + " off" }
                 text: toggle.label + (toggle.on ? " on" : " off")
                 color: toggle.on ? toggle.fg : Kirigami.Theme.disabledTextColor
             }
