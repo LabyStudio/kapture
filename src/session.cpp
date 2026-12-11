@@ -382,6 +382,7 @@ void Session::press(const QPointF &pos, int button, int modifiers)
 
     m_pressPos = pos;
     m_pressSelection = m_selection;
+    m_pressWindow = m_window;
 
     if (m_mode == Picking) {
         setGesture(PickPending);
@@ -418,7 +419,7 @@ void Session::press(const QPointF &pos, int button, int modifiers)
     } else if (adjustable() && m_selection.contains(pos)) {
         setGesture(Moving);
     } else if (m_mode == Editing && !m_selection.contains(pos)) {
-        setGesture(PickPending); // start over: click picks, drag draws a region
+        setGesture(PickPending); // a drag draws a new region; a click does nothing
     }
 }
 
@@ -485,11 +486,21 @@ void Session::release(const QPointF &pos)
     setGesture(None);
     switch (g) {
     case PickPending:
-        selectAt(pos);
+        // A plain click outside an existing selection does nothing: picking
+        // another window is only for the first selection (right click starts over).
+        if (m_mode == Picking)
+            selectAt(pos);
         break;
     case Creating:
-        if (m_selection.width() < 3 || m_selection.height() < 3)
-            selectAt(m_pressPos);
+        if (m_selection.width() < 3 || m_selection.height() < 3) {
+            if (m_pressSelection.isEmpty()) {
+                selectAt(m_pressPos);
+            } else {
+                // Barely dragged from an existing selection: keep that one.
+                setSelection(m_pressSelection, m_pressWindow);
+                setMode(Editing);
+            }
+        }
         break;
     case Drawing: {
         m_drawing = false;

@@ -173,6 +173,7 @@ private:
     Gesture m_gesture = None;
     QPointF m_pressPos;
     QRectF m_pressSelection;
+    QByteArray m_pressWindow;
     int m_handle = NoHandle;
 
     QSizeF m_toolbarSize;
