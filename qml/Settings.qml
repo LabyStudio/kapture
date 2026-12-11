@@ -193,32 +193,14 @@ QQC2.ApplicationWindow {
                                 Repeater {
                                     // "" = system accent; then Plasma's accent colours and white.
                                     model: ["", "#e93a9a", "#e93d58", "#e9643a", "#e8cb2d", "#3dd425", "#00d3b8", "#3daee9", "#b875dc", "#926ee4", "#ffffff"]
-                                    delegate: Rectangle {
+                                    delegate: Swatch {
                                         required property string modelData
-                                        readonly property bool current: modelData === "" ? config.outlineColor === ""
+                                        fill: modelData === "" ? systemAccent : modelData
+                                        current: modelData === "" ? config.outlineColor === ""
                                             : config.outlineColor !== "" && Qt.colorEqual(config.outlineColor, modelData)
-                                        width: 26; height: 26; radius: 13
-                                        color: modelData === "" ? systemAccent : modelData
-                                        border.width: current ? 3 : 1
-                                        border.color: current ? Kirigami.Theme.textColor : Qt.rgba(0.5, 0.5, 0.5, 0.8)
-                                        Kirigami.Icon {
-                                            visible: parent.modelData === ""
-                                            anchors.centerIn: parent
-                                            width: 14; height: 14
-                                            source: "kde"
-                                            isMask: true
-                                            color: "white"
-                                        }
-                                        MouseArea {
-                                            id: swatchArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: config.outlineColor = parent.modelData
-                                        }
-                                        QQC2.ToolTip.visible: swatchArea.containsMouse
-                                        QQC2.ToolTip.delay: 350
-                                        QQC2.ToolTip.text: modelData === "" ? "System accent colour (default)" : modelData
+                                        symbol: modelData === "" ? "start-here-kde-plasma-symbolic" : ""
+                                        tip: modelData === "" ? "System accent colour (default)" : ""
+                                        onClicked: config.outlineColor = modelData
                                     }
                                 }
                                 QQC2.Button {
@@ -277,18 +259,11 @@ QQC2.ApplicationWindow {
                             QQC2.Label { text: "Colour"; Layout.fillWidth: true }
                             Repeater {
                                 model: ["#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#0a84ff", "#af52de", "#ffffff", "#000000"]
-                                delegate: Rectangle {
+                                delegate: Swatch {
                                     required property string modelData
-                                    readonly property bool current: Qt.colorEqual(config.penColor, modelData)
-                                    width: 24; height: 24; radius: 12
-                                    color: modelData
-                                    border.width: current ? 3 : 1
-                                    border.color: current ? Kirigami.Theme.highlightColor : Qt.rgba(0.5, 0.5, 0.5, 0.8)
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: config.penColor = parent.modelData
-                                    }
+                                    fill: modelData
+                                    current: Qt.colorEqual(config.penColor, modelData)
+                                    onClicked: config.penColor = modelData
                                 }
                             }
                         }
@@ -523,6 +498,53 @@ QQC2.ApplicationWindow {
                 onActivated: comboRow.picked(currentValue)
             }
         }
+    }
+
+    // A colour to pick: a dot, and an accent ring with a gap around it when chosen.
+    component Swatch: Item {
+        id: sw
+        property color fill
+        property bool current
+        property string symbol
+        property string tip
+        signal clicked()
+        implicitWidth: 30; implicitHeight: 30
+        Layout.preferredWidth: 30; Layout.preferredHeight: 30
+        Layout.alignment: Qt.AlignVCenter
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: "transparent"
+            border.width: 2
+            border.color: sw.current ? Kirigami.Theme.highlightColor
+                : swArea.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.4)
+                : "transparent"
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: 22; height: 22; radius: 11
+            color: sw.fill
+            border.width: 1
+            border.color: Qt.rgba(0.5, 0.5, 0.5, 0.8)
+            Kirigami.Icon {
+                visible: sw.symbol.length > 0
+                anchors.centerIn: parent
+                width: 14; height: 14
+                source: sw.symbol
+                Kirigami.Theme.inherit: false
+                Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+            }
+        }
+        MouseArea {
+            id: swArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: sw.clicked()
+        }
+        QQC2.ToolTip.visible: tip.length > 0 && swArea.containsMouse
+        QQC2.ToolTip.delay: 350
+        QQC2.ToolTip.text: tip
     }
 
     // One shortcut: what it does on the left, its keys as key caps on the right.
