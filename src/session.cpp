@@ -99,6 +99,13 @@ void Session::setMode(Mode m)
     m_mode = m;
     if (m == Recording)
         setSuspended(false); // started by shortcut while Settings is open: show the area
+    // A window recorded as a fixed region: once the recording is over, the
+    // frame catches up with wherever the window went meanwhile.
+    if (m_windowAsRegion && m != Recording && m != Paused) {
+        m_windowAsRegion = false;
+        if (auto w = m_glint->windows()->window(m_window))
+            setSelection(QRectF(w->geometry), m_window);
+    }
     if (m == Recording)
         m_tick.start();
     else
