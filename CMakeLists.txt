@@ -48,6 +48,8 @@ qt_add_qml_module(glint
         qml/Toolbar.qml
         qml/ToolButton.qml
         qml/Separator.qml
+        qml/Box.qml
+        qml/OptionsBox.qml
         qml/Settings.qml
 )
 

@@ -8,11 +8,12 @@ Press the screenshot key: every monitor freezes in about 50 ms and you get a cro
   Outside the selection is darkened.
 - After releasing: a region gets handles to resize and can be moved; a window selection is locked.
   Arrow keys move the selection by a pixel, Shift+arrows resize it, right click starts over.
-- The toolbar sits outside the selection (below, above, right, left — the first that fits), and only
-  goes inside when nothing else fits. It is never part of the image or the recording.
+- The toolbar sits outside the selection (below, above, right, left — the first that fits on the
+  selection's own monitor), otherwise inside it; never on another monitor, never in the image or
+  the recording. While a drawing tool is active, its colours and thickness sit in a box beside it.
 - **Esc** or **Enter** copies the selection to the clipboard and closes at once.
-  **Ctrl+S** saves to the screenshot folder, **Ctrl+Shift+S** saves as, **Ctrl+Q** closes without copying,
-  double-click copies too.
+  **Ctrl+S** opens the save dialog (in the screenshot folder), **Ctrl+Q** closes without copying,
+  double-click copies too. ⚙ opens a small options popup (cursor, copy when saving, Settings…).
 - Drawing: pen (P), arrow (A), rectangle (R), text (T), pixelate (X), with colour and thickness;
   undo/redo with Ctrl+Z / Ctrl+Shift+Z. Hover a button to see its shortcut.
 
@@ -20,7 +21,7 @@ Press the screenshot key: every monitor freezes in about 50 ms and you get a cro
 
 **Record** (Ctrl+R) unfreezes the desktop. The selection stays as a frame, everything else
 clicks through and the keyboard stays with your game or app. Until you start, a region can still be
-moved and resized by its border; a window selection follows its window.
+resized by its handles and moved by the knob above it; a window selection follows its window.
 
 - Start/stop: **Meta+Shift+R** (or Meta+R), pause/resume: **Meta+Shift+P**, also in fullscreen games.
 - System sound and microphone toggles, MP4 (H.264) / WebM / GIF / WebP, frame rate and cursor in ⚙.

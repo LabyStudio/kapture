@@ -211,13 +211,35 @@ void Session::setToolbarSize(const QSizeF &s)
     updateToolbar();
 }
 
+// The monitor holding most of the selection. The controls never move to
+// another monitor: if they do not fit around the selection here, they go
+// inside it.
+QRectF Session::mainScreen() const
+{
+    QRectF best;
+    qreal bestArea = -1;
+    for (QScreen *s : QGuiApplication::screens()) {
+        const QRectF g(s->geometry());
+        const QRectF i = g & m_selection;
+        const qreal area = i.width() * i.height();
+        if (area > bestArea) {
+            bestArea = area;
+            best = g;
+        }
+    }
+    return best;
+}
+
 void Session::updateToolbar()
 {
     QRectF rect;
+    QRectF grip;
     bool inside = false;
     const QSizeF ts = m_toolbarSize;
     if (hasSelection() && !ts.isEmpty() && !(dragging() && m_gesture != Drawing)) {
         const QRectF sel = m_selection;
+        const QRectF screen = mainScreen();
+        const QRectF visible = screen & sel;
         const qreal g = kToolbarGap;
         // Outside first: below, above, right, left; inside as a last resort.
         const QRectF below(sel.right() - ts.width(), sel.bottom() + g, ts.width(), ts.height());
@@ -225,26 +247,13 @@ void Session::updateToolbar()
         const QRectF right(sel.right() + g, sel.bottom() - ts.height(), ts.width(), ts.height());
         const QRectF left(sel.left() - g - ts.width(), sel.bottom() - ts.height(), ts.width(), ts.height());
 
-        // Prefer the monitor holding the selection's bottom-right corner.
-        QList<QRectF> screens;
-        const QPointF corner = sel.bottomRight() - QPointF(1, 1);
-        for (QScreen *s : QGuiApplication::screens()) {
-            if (QRectF(s->geometry()).contains(corner))
-                screens.prepend(QRectF(s->geometry()));
-            else
-                screens.append(QRectF(s->geometry()));
-        }
-
         auto fit = [&](QRectF c, bool horizontalSlide) -> std::optional<QRectF> {
-            for (const QRectF &s : screens) {
-                QRectF t = c;
-                if (horizontalSlide)
-                    t.moveLeft(qBound(s.left(), t.left(), s.right() - t.width()));
-                else
-                    t.moveTop(qBound(s.top(), t.top(), s.bottom() - t.height()));
-                if (s.contains(t) && !t.intersects(sel))
-                    return t;
-            }
+            if (horizontalSlide)
+                c.moveLeft(qBound(screen.left(), c.left(), screen.right() - c.width()));
+            else
+                c.moveTop(qBound(screen.top(), c.top(), screen.bottom() - c.height()));
+            if (screen.contains(c) && !c.intersects(sel))
+                return c;
             return std::nullopt;
         };
 
@@ -257,17 +266,50 @@ void Session::updateToolbar()
             rect = *found;
         } else {
             inside = true;
-            const QRectF s = screens.isEmpty() ? sel : (screens.first() & sel);
-            rect = QRectF(s.right() - g - ts.width(), s.bottom() - g - ts.height(), ts.width(), ts.height());
-            rect.moveLeft(qMax(rect.left(), s.left() + g));
-            rect.moveTop(qMax(rect.top(), s.top() + g));
+            rect = QRectF(visible.right() - g - ts.width(), visible.bottom() - g - ts.height(), ts.width(), ts.height());
+            rect.moveLeft(qMax(rect.left(), visible.left() + g));
+            rect.moveTop(qMax(rect.top(), visible.top() + g));
+        }
+
+        // Move knob: centred above the selection, or just inside its top edge.
+        if (m_mode == RecordReady && adjustable()) {
+            const QSizeF gs(44, 18);
+            grip = QRectF(visible.center().x() - gs.width() / 2, sel.top() - 8 - gs.height(), gs.width(), gs.height());
+            if (!screen.contains(grip) || grip.intersects(rect))
+                grip.moveTop(sel.top() + 8);
         }
     }
-    if (rect != m_toolbarRect || inside != m_toolbarInside) {
+    if (rect != m_toolbarRect || inside != m_toolbarInside || grip != m_gripRect) {
         m_toolbarRect = rect;
         m_toolbarInside = inside;
+        m_gripRect = grip;
         Q_EMIT toolbarChanged();
     }
+}
+
+void Session::setOptionsOpen(bool open)
+{
+    if (m_optionsOpen == open)
+        return;
+    m_optionsOpen = open;
+    Q_EMIT optionsOpenChanged();
+}
+
+void Session::setPopupRect(const QRectF &r)
+{
+    if (m_popupRect == r)
+        return;
+    m_popupRect = r;
+    Q_EMIT popupRectChanged();
+}
+
+void Session::pressMove(const QPointF &pos)
+{
+    if (!adjustable())
+        return;
+    m_pressPos = pos;
+    m_pressSelection = m_selection;
+    setGesture(Moving);
 }
 
 void Session::setTool(const QString &t)
@@ -309,6 +351,7 @@ QString Session::sizeText() const
 void Session::press(const QPointF &pos, int button, int modifiers)
 {
     Q_UNUSED(modifiers)
+    setOptionsOpen(false);
     if (button == Qt::RightButton) {
         if (m_mode == Editing && m_gesture == None) {
             // Back to picking; keeps the overlay open for a new selection.
@@ -482,7 +525,10 @@ bool Session::key(int key, int modifiers)
     const bool ctrl = modifiers & Qt::ControlModifier;
     const bool shift = modifiers & Qt::ShiftModifier;
     if (key == Qt::Key_Escape) {
-        escape();
+        if (m_optionsOpen)
+            setOptionsOpen(false);
+        else
+            escape();
         return true;
     }
     if (!frozen())
@@ -499,7 +545,7 @@ bool Session::key(int key, int modifiers)
             return true;
         case Qt::Key_S:
             if (hasSelection())
-                shift ? saveAs() : save();
+                saveAs();
             return true;
         case Qt::Key_Z:
             shift ? redo() : undo();
@@ -645,6 +691,8 @@ void Session::saveAs()
     if (!frozen() || !hasSelection())
         return;
     const QImage img = render();
+    if (m_glint->config()->copyOnSave())
+        m_glint->copyImage(img);
     close();
     m_glint->saveImageAs(img);
 }
@@ -730,6 +778,10 @@ void Session::cancelText()
 
 void Session::openSettings()
 {
+    // The frozen overlay covers every window, so it has to go first.
+    setOptionsOpen(false);
+    if (frozen())
+        cancel();
     m_glint->openSettings();
 }
 
@@ -759,6 +811,7 @@ void Session::record()
     if (!hasSelection() || recordingMode())
         return;
     cancelText();
+    setOptionsOpen(false);
     m_tool.clear();
     Q_EMIT toolChanged();
     // Annotations belong to the screenshot; a recording shows the live desktop.

@@ -222,4 +222,59 @@ Item {
                 session.toolbarSize = Qt.size(implicitWidth, implicitHeight);
         }
     }
+
+    // Move knob: while recording the inside of the area clicks through, so
+    // this is the handle to drag the area around.
+    Rectangle {
+        id: grip
+        readonly property rect r: root.session ? root.local(root.session.gripRect) : Qt.rect(0, 0, 0, 0)
+        visible: r.width > 0 && r.x + r.width > 0 && r.x < root.width && r.y + r.height > 0 && r.y < root.height
+        x: r.x; y: r.y; width: r.width; height: r.height
+        radius: height / 2
+        color: gripArea.containsMouse || gripArea.pressed ? Qt.lighter(root.accent, 1.15) : root.accent
+        border.color: "white"
+        border.width: 1.5
+        Row {
+            anchors.centerIn: parent
+            spacing: 3
+            Repeater {
+                model: 3
+                delegate: Rectangle { width: 4; height: 4; radius: 2; color: "white" }
+            }
+        }
+        MouseArea {
+            id: gripArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.SizeAllCursor
+            onPressed: event => root.session.pressMove(root.globalPoint(grip.x + event.x, grip.y + event.y))
+            onPositionChanged: event => { if (pressed) root.session.move(root.globalPoint(grip.x + event.x, grip.y + event.y)); }
+            onReleased: event => root.session.release(root.globalPoint(grip.x + event.x, grip.y + event.y))
+        }
+        QQC2.ToolTip.visible: gripArea.containsMouse && !gripArea.pressed
+        QQC2.ToolTip.delay: 350
+        QQC2.ToolTip.text: "Drag to move"
+    }
+
+    // Options popup, anchored to the main bar: above it if there is room here,
+    // otherwise below.
+    OptionsBox {
+        id: options
+        session: root.session
+        readonly property real barRight: toolbar.x + toolbar.mainBox.x + toolbar.mainBox.width
+        visible: toolbar.visible && (root.session?.optionsOpen ?? false)
+        x: Math.max(4, Math.min(root.width - width - 4, barRight - width))
+        y: toolbar.y - height - 6 >= 0 ? toolbar.y - height - 6 : toolbar.y + toolbar.height + 6
+
+        function report() {
+            if (!root.session || !toolbar.visible)
+                return;
+            root.session.popupRect = visible ? Qt.rect(x + root.screenRect.x, y + root.screenRect.y, width, height) : Qt.rect(0, 0, 0, 0);
+        }
+        onVisibleChanged: report()
+        onXChanged: report()
+        onYChanged: report()
+        onWidthChanged: report()
+        onHeightChanged: report()
+    }
 }

@@ -44,6 +44,11 @@ class Session : public QObject
     Q_PROPERTY(QPointF textPos READ textPos NOTIFY textEditingChanged)
     Q_PROPERTY(QString elapsed READ elapsed NOTIFY elapsedChanged)
     Q_PROPERTY(QString sizeText READ sizeText NOTIFY selectionChanged)
+    Q_PROPERTY(bool optionsOpen READ optionsOpen WRITE setOptionsOpen NOTIFY optionsOpenChanged)
+    // Global rect of the options popup (reported by the overlay showing it).
+    Q_PROPERTY(QRectF popupRect READ popupRect WRITE setPopupRect NOTIFY popupRectChanged)
+    // The knob to move a region while recording (inside is click-through).
+    Q_PROPERTY(QRectF gripRect READ gripRect NOTIFY toolbarChanged)
 
 public:
     enum Mode {
@@ -87,6 +92,11 @@ public:
     QPointF textPos() const { return m_textPos; }
     QString elapsed() const;
     QString sizeText() const;
+    bool optionsOpen() const { return m_optionsOpen; }
+    void setOptionsOpen(bool open);
+    QRectF popupRect() const { return m_popupRect; }
+    void setPopupRect(const QRectF &r);
+    QRectF gripRect() const { return m_gripRect; }
 
     const QList<Shape> &shapes() const { return m_shapes; }
     const Grabber::Images &images() const { return m_images; }
@@ -99,6 +109,7 @@ public:
     Q_INVOKABLE void release(const QPointF &pos);
     Q_INVOKABLE void doubleClick(const QPointF &pos);
     Q_INVOKABLE void hover(const QPointF &pos);
+    Q_INVOKABLE void pressMove(const QPointF &pos); // the move knob
     Q_INVOKABLE bool key(int key, int modifiers);
 
     Q_INVOKABLE void copy(); // copy to clipboard and close
@@ -114,6 +125,7 @@ public:
     Q_INVOKABLE void toggleRecording(); // start or stop
     Q_INVOKABLE void togglePause();
     Q_INVOKABLE void openSettings();
+    Q_INVOKABLE void toggleOptions() { setOptionsOpen(!m_optionsOpen); }
     Q_INVOKABLE QString shortcutText(const QString &action) const;
     void testSelect(const QRectF &r);
     void testPick(const QPointF &p);
@@ -129,6 +141,8 @@ Q_SIGNALS:
     void cursorShapeChanged();
     void textEditingChanged();
     void elapsedChanged();
+    void optionsOpenChanged();
+    void popupRectChanged();
     void finished();
 
 private:
@@ -143,6 +157,7 @@ private:
     void updateCursor(const QPointF &pos);
     void updateToolbar();
     QRectF screenRectAt(const QPointF &pos) const;
+    QRectF mainScreen() const;
     QRectF desktop() const;
     void close();
     void startRecording();
@@ -164,6 +179,9 @@ private:
     QSizeF m_toolbarSize;
     QRectF m_toolbarRect;
     bool m_toolbarInside = false;
+    QRectF m_gripRect;
+    bool m_optionsOpen = false;
+    QRectF m_popupRect;
 
     QString m_tool;
     QList<Shape> m_shapes;
