@@ -24,6 +24,8 @@ Item {
     function local(r) {
         return Qt.rect(r.x - screenRect.x, r.y - screenRect.y, r.width, r.height);
     }
+    readonly property bool onSelectionScreen: session !== null && session.selectionScreen.x === screenRect.x
+        && session.selectionScreen.y === screenRect.y
     function globalPoint(x, y) {
         return Qt.point(x + screenRect.x, y + screenRect.y);
     }
@@ -123,7 +125,7 @@ Item {
     // Size while selecting.
     Rectangle {
         visible: root.frozen && (root.session?.hasSelection ?? false) && (root.session?.dragging || root.session?.mode === Session.Editing)
-            && sizeLabel.text.length > 0
+            && sizeLabel.text.length > 0 && root.onSelectionScreen
         x: Math.max(4, Math.min(root.width - width - 4, root.sel.x))
         y: root.sel.y - height - 8 >= 4 ? root.sel.y - height - 8 : root.sel.y + 6
         width: sizeLabel.implicitWidth + 12; height: sizeLabel.implicitHeight + 6
@@ -230,8 +232,12 @@ Item {
     Rectangle {
         id: grip
         readonly property rect r: root.session ? root.local(root.session.gripRect) : Qt.rect(0, 0, 0, 0)
-        visible: r.width > 0 && r.x + r.width > 0 && r.x < root.width && r.y + r.height > 0 && r.y < root.height
-        x: r.x; y: r.y; width: r.width; height: r.height
+        readonly property bool here: r.width > 0 && r.x + r.width > 0 && r.x < root.width && r.y + r.height > 0 && r.y < root.height
+        // While dragging, the knob that took the press stays alive (hiding it
+        // would cancel the drag), even after the area moved to another monitor.
+        visible: here || gripArea.pressed
+        opacity: here ? 1 : 0
+        x: r.x; y: r.y; width: 30; height: 30
         radius: width / 2
         // Styled like the toolbar: window background, faint border, accent on hover.
         Kirigami.Theme.colorSet: Kirigami.Theme.Window

@@ -49,6 +49,8 @@ class Session : public QObject
     Q_PROPERTY(QRectF popupRect READ popupRect WRITE setPopupRect NOTIFY popupRectChanged)
     // The knob to move a region while recording (inside is click-through).
     Q_PROPERTY(QRectF gripRect READ gripRect NOTIFY toolbarChanged)
+    // The monitor holding most of the selection (size label, knob, controls).
+    Q_PROPERTY(QRectF selectionScreen READ mainScreen NOTIFY selectionChanged)
 
 public:
     enum Mode {
@@ -97,6 +99,7 @@ public:
     QRectF popupRect() const { return m_popupRect; }
     void setPopupRect(const QRectF &r);
     QRectF gripRect() const { return m_gripRect; }
+    QRectF mainScreen() const;
 
     const QList<Shape> &shapes() const { return m_shapes; }
     const Grabber::Images &images() const { return m_images; }
@@ -157,7 +160,6 @@ private:
     void updateCursor(const QPointF &pos);
     void updateToolbar();
     QRectF screenRectAt(const QPointF &pos) const;
-    QRectF mainScreen() const;
     QRectF desktop() const;
     void close();
     void startRecording();

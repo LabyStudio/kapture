@@ -112,6 +112,7 @@ void Overlay::start(Session *session, const QImage &image, const QElapsedTimer &
     connect(session, &Session::modeChanged, this, &Overlay::updateInput);
     connect(session, &Session::toolbarChanged, this, &Overlay::updateInput);
     connect(session, &Session::selectionChanged, this, &Overlay::updateInput);
+    connect(session, &Session::draggingChanged, this, &Overlay::updateInput);
     connect(session, &Session::optionsOpenChanged, this, &Overlay::updateInput);
     connect(session, &Session::popupRectChanged, this, &Overlay::updateInput);
     updateInput();
@@ -157,7 +158,7 @@ void Overlay::updateInput()
     const QRectF bar = m_session->toolbarRect();
     const bool hasBar = screen.intersects(bar);
     const bool hasSel = screen.intersects(sel.adjusted(-4, -4, 4, 4));
-    if (!hasBar && !hasSel) {
+    if (!hasBar && !hasSel && !m_session->dragging()) {
         // Nothing to show here: keep this monitor completely untouched.
         hide();
         return;
