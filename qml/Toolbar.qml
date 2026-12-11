@@ -16,6 +16,11 @@ Item {
     readonly property color textColor: main.palette.windowText
     // The main bar, so the overlay can anchor the options popup to it.
     readonly property Item mainBox: main
+    // All boxes as tall as the tallest visible one, so they line up.
+    readonly property real boxHeight: Math.max(editBox.visible ? editBox.implicitHeight : 0,
+                                               optBox.visible ? optBox.implicitHeight : 0,
+                                               recBox.visible ? recBox.implicitHeight : 0,
+                                               main.implicitHeight)
     // Global position of this screen, to report open drop-down lists.
     property point origin
 
@@ -80,6 +85,8 @@ Item {
         // Editing: tools, undo/redo and, while a tool is active, its colour
         // and thickness. Its own box, beside the main bar.
         Box {
+            id: editBox
+            height: bar.boxHeight
             visible: bar.frozen
             anchors.verticalCenter: parent.verticalCenter
             contentItem: RowLayout {
@@ -165,6 +172,8 @@ Item {
 
         // Recording options: format, frame rate, sound.
         Box {
+            id: optBox
+            height: bar.boxHeight
             visible: !bar.frozen
             anchors.verticalCenter: parent.verticalCenter
             contentItem: RowLayout {
@@ -205,6 +214,8 @@ Item {
 
         // Recording: start/stop, pause, time.
         Box {
+            id: recBox
+            height: bar.boxHeight
             visible: !bar.frozen
             anchors.verticalCenter: parent.verticalCenter
             contentItem: RowLayout {
@@ -239,6 +250,7 @@ Item {
         }
 
         Box {
+            height: bar.boxHeight
             id: main
             anchors.verticalCenter: parent.verticalCenter
 
