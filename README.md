@@ -1,0 +1,80 @@
+# Glint
+
+Fast screenshots and screen recordings for KDE Plasma 6 on Wayland.
+
+Press the screenshot key: every monitor freezes in about 50 ms and you get a crosshair.
+
+- **Click** a window to select exactly its bounds; **drag** to select a region (across monitors too).
+  Outside the selection is darkened.
+- After releasing: a region gets handles to resize and can be moved; a window selection is locked.
+  Arrow keys move the selection by a pixel, Shift+arrows resize it, right click starts over.
+- The toolbar sits outside the selection (below, above, right, left — the first that fits), and only
+  goes inside when nothing else fits. It is never part of the image or the recording.
+- **Esc** or **Enter** copies the selection to the clipboard and closes at once.
+  **Ctrl+S** saves to the screenshot folder, **Ctrl+Shift+S** saves as, **Ctrl+Q** closes without copying,
+  double-click copies too.
+- Drawing: pen (P), arrow (A), rectangle (R), text (T), pixelate (X), with colour and thickness;
+  undo/redo with Ctrl+Z / Ctrl+Shift+Z. Hover a button to see its shortcut.
+
+### Recording
+
+**Record** (Ctrl+R) unfreezes the desktop. The selection stays as a frame, everything else
+clicks through and the keyboard stays with your game or app. Until you start, a region can still be
+moved and resized by its border; a window selection follows its window.
+
+- Start/stop: **Meta+Shift+R** (or Meta+R), pause/resume: **Meta+Shift+P**, also in fullscreen games.
+- System sound and microphone toggles, MP4 (H.264) / WebM / GIF / WebP, frame rate and cursor in ⚙.
+- Stop opens the save dialog immediately: the video is encoded live on the GPU (VAAPI) into a
+  hidden file next to its destination, so it is finished the moment you stop (measured: 2 ms) and
+  saving is just a rename. Closing the dialog keeps the frame for another take; the unsaved clip
+  stays in `~/.cache/glint/unsaved-recording.*` until the next one.
+- The close button ends it (a running recording is stopped and offered for saving first).
+
+### Global shortcuts
+
+| Key | Action |
+|---|---|
+| Print, Meta+Shift+S, Meta+Shift+Print | Region or window |
+| Shift+Print | The monitor under the cursor |
+| Meta+Print | The active window |
+| Meta+Ctrl+Print | The window under the cursor |
+| Meta+Shift+R, Meta+R | Start/stop recording (opens the selection if nothing is open) |
+| Meta+Shift+P | Pause/resume recording |
+
+Change them in System Settings → Keyboard → Shortcuts → Glint. Settings: `glint --settings`
+(or ⚙ → Settings…), stored in `~/.config/glint/glint.conf`.
+
+## Build & install
+
+```bash
+cd dist && makepkg -f && sudo pacman -U glint-0.1.0-1-x86_64.pkg.tar.zst
+glint --daemon &   # or log out and in: it autostarts with Plasma
+```
+
+For development, `cmake -B build -G Ninja && ninja -C build`. KWin only lets a program take
+screenshots and screencasts if a desktop file with its exact `Exec` path grants it, so point a
+`~/.local/share/applications/de.labystudio.glint.desktop` at the build (remove it again before
+installing the package, it would shadow the system one).
+
+## Design notes
+
+- C++20 / Qt 6 / QML, one small resident process (`glint --daemon`, autostarted). It owns the
+  global shortcuts (KGlobalAccel) and a D-Bus service `de.labystudio.glint`; running `glint`
+  again (launcher, `--fullscreen`, `--record`, …) just forwards to it. Idle it only waits: 0 CPU.
+- **Freeze**: KWin's `org.kde.KWin.ScreenShot2.CaptureScreen` for every monitor in parallel, native
+  resolution, raw pixels through a pipe read on worker threads (~25 ms for two monitors).
+- **Overlay**: one layer-shell surface per monitor (layer-shell-qt, overlay layer, above fullscreen
+  games), created at startup and reused with persistent scene graphs; the frozen image is uploaded
+  once as a texture and drawn 1:1. First frame ~45–60 ms after the key.
+- **Windows**: KWin's plasma window management protocol (KWayland) gives frame geometry, stacking
+  order and desktops, event-driven; used for click-to-pick and to follow a window while recording.
+- **Recording**: KWin's screencast protocol (`zkde_screencast_unstable_v1`, `stream_region` /
+  `stream_window`) into KPipeWire's `PipeWireRecord`, which encodes with VAAPI and records system
+  sound / microphone. While not frozen, the overlay's input region is only the toolbar (and the
+  border while adjustable) and it takes no keyboard.
+- **Not in the recording**: a tiny KWin script marks Glint's own windows `excludeFromCapture`.
+- **Desktop file**: `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2` and
+  `X-KDE-Wayland-Interfaces=org_kde_plasma_window_management,zkde_screencast_unstable_v1` grant the
+  permissions; the app ID `de.labystudio.glint` matches the file name.
+- Debug: run `QT_FORCE_STDERR_LOGGING=1 glint --daemon`; it logs capture and first-frame times.
+  Hidden `Test*` D-Bus methods drive a session from scripts (select, pick, draw, record, save).
