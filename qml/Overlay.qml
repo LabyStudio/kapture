@@ -236,10 +236,10 @@ Item {
         border.width: 1.5
         Row {
             anchors.centerIn: parent
-            spacing: 3
+            spacing: 4
             Repeater {
                 model: 3
-                delegate: Rectangle { width: 4; height: 4; radius: 2; color: "white" }
+                delegate: Rectangle { width: 5; height: 5; radius: 2.5; color: "white" }
             }
         }
         MouseArea {

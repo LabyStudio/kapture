@@ -271,13 +271,19 @@ void Session::updateToolbar()
             rect.moveTop(qMax(rect.top(), visible.top() + g));
         }
 
-        // Move knob: centred above the selection, or just inside its top edge.
-        if (m_mode == RecordReady && adjustable()) {
-            const QSizeF gs(44, 18);
-            grip = QRectF(visible.center().x() - gs.width() / 2, sel.top() - 8 - gs.height(), gs.width(), gs.height());
-            if (!screen.contains(grip) || grip.intersects(rect))
-                grip.moveTop(sel.top() + 8);
-        }
+    }
+
+    // Move knob: centred above the selection, or just inside its top edge.
+    // Always there for a region that can be moved (also while it is being
+    // dragged, so a drag started on it keeps going); never for a window.
+    if (adjustable() && m_gesture != Creating) {
+        const QRectF sel = m_selection;
+        const QRectF screen = mainScreen();
+        const QRectF visible = screen & sel;
+        const QSizeF gs(56, 20);
+        grip = QRectF(visible.center().x() - gs.width() / 2, sel.top() - 8 - gs.height(), gs.width(), gs.height());
+        if (!screen.contains(grip) || grip.intersects(rect))
+            grip.moveTop(sel.top() + 8);
     }
     if (rect != m_toolbarRect || inside != m_toolbarInside || grip != m_gripRect) {
         m_toolbarRect = rect;
