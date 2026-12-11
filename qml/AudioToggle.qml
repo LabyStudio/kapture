@@ -10,7 +10,6 @@ QQC2.AbstractButton {
     property bool on
     property string label
     property string iconOn
-    property string tip
 
     focusPolicy: Qt.NoFocus
     hoverEnabled: true
@@ -71,7 +70,4 @@ QQC2.AbstractButton {
         opacity: toggle.enabled ? 1 : 0.4
     }
 
-    QQC2.ToolTip.visible: hovered && tip.length > 0
-    QQC2.ToolTip.delay: 350
-    QQC2.ToolTip.text: tip
 }

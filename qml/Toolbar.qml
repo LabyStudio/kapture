@@ -188,8 +188,6 @@ Item {
                     label: "Sound"
                     on: config.systemAudio && !bar.noAudio
                     iconOn: "audio-speakers-symbolic"
-                    tip: bar.noAudio ? "GIF and WebP have no sound"
-                        : config.systemAudio ? "Recording system sound — click to turn off" : "Not recording system sound — click to turn on"
                     enabled: !bar.recording && !bar.busy && !bar.noAudio
                     onClicked: config.systemAudio = !config.systemAudio
                 }
@@ -199,8 +197,6 @@ Item {
                     label: "Mic"
                     on: config.microphone && !bar.noAudio
                     iconOn: "audio-input-microphone"
-                    tip: bar.noAudio ? "GIF and WebP have no sound"
-                        : config.microphone ? "Recording microphone — click to turn off" : "Not recording microphone — click to turn on"
                     enabled: !bar.recording && !bar.busy && !bar.noAudio
                     onClicked: config.microphone = !config.microphone
                 }
