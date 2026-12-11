@@ -213,14 +213,12 @@ QQC2.ApplicationWindow {
                         }
                     }
                     FormCard.FormDelegateSeparator {}
-                    FormCard.FormComboBoxDelegate {
-                        icon.name: "draw-freehand"
-                        text: "Line width"
-                        textRole: "text"
-                        valueRole: "value"
+                    ComboRow {
+                        iconName: "draw-freehand"
+                        label: "Line width"
                         model: [{ text: "Thin", value: 2 }, { text: "Medium", value: 4 }, { text: "Thick", value: 8 }]
-                        currentIndex: Math.max(0, [2, 4, 8].indexOf(config.penWidth))
-                        onActivated: config.penWidth = currentValue
+                        current: config.penWidth
+                        onPicked: value => config.penWidth = value
                     }
                 }
             }
@@ -250,14 +248,13 @@ QQC2.ApplicationWindow {
 
                 FormCard.FormHeader { title: "Video" }
                 FormCard.FormCard {
-                    FormCard.FormComboBoxDelegate {
-                        icon.name: "speedometer"
-                        text: "Frame rate"
+                    ComboRow {
+                        iconName: "speedometer"
+                        label: "Frame rate"
                         description: config.format === "gif" || config.format === "webp" ? "GIF and WebP are limited to 30 fps." : ""
-                        model: [24, 30, 60, 120]
-                        displayText: config.fps + " fps"
-                        currentIndex: Math.max(0, [24, 30, 60, 120].indexOf(config.fps))
-                        onActivated: config.fps = currentValue
+                        model: [{ text: "24 fps", value: 24 }, { text: "30 fps", value: 30 }, { text: "60 fps", value: 60 }, { text: "120 fps", value: 120 }]
+                        current: config.fps
+                        onPicked: value => config.fps = value
                     }
                     FormCard.FormDelegateSeparator {}
                     FormCard.FormSliderDelegate {
@@ -394,6 +391,47 @@ QQC2.ApplicationWindow {
         spacing: Kirigami.Units.smallSpacing
         Kirigami.Heading { id: heading; level: 1 }
         QQC2.Label { id: subLabel; opacity: 0.7; Layout.fillWidth: true; wrapMode: Text.Wrap }
+    }
+
+    // A setting with a small drop-down on the right, sized to its choices.
+    component ComboRow: FormCard.AbstractFormDelegate {
+        id: comboRow
+        property string iconName
+        property string label
+        property string description
+        property var model: []
+        property var current
+        signal picked(var value)
+        background: null
+        Layout.fillWidth: true
+        contentItem: RowLayout {
+            spacing: Kirigami.Units.largeSpacing
+            Kirigami.Icon {
+                source: comboRow.iconName
+                implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                implicitHeight: Kirigami.Units.iconSizes.smallMedium
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                QQC2.Label { text: comboRow.label; Layout.fillWidth: true }
+                QQC2.Label {
+                    visible: text.length > 0
+                    text: comboRow.description
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.Theme.disabledTextColor
+                }
+            }
+            QQC2.ComboBox {
+                textRole: "text"
+                valueRole: "value"
+                model: comboRow.model
+                currentIndex: Math.max(0, comboRow.model.findIndex(m => m.value === comboRow.current))
+                onActivated: comboRow.picked(currentValue)
+            }
+        }
     }
 
     // One shortcut: what it does on the left, its keys as key caps on the right.
