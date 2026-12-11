@@ -3,8 +3,8 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 
 // On/off switch for an audio source, readable at a glance:
-// on  = filled with the accent colour, normal icon, label in full colour;
-// off = no fill, muted (crossed-out) icon in the "negative" colour, dimmed label.
+// on  = faint accent tint and accent border, label in full colour;
+// off = no fill, dimmed icon with a slash and dimmed label.
 QQC2.AbstractButton {
     id: toggle
     property bool on
@@ -20,15 +20,16 @@ QQC2.AbstractButton {
     Kirigami.Theme.colorSet: Kirigami.Theme.Button
     Kirigami.Theme.inherit: false
 
+    // Like a checked Breeze tool button: faint accent tint + accent border when on.
+    readonly property color accent: Kirigami.Theme.highlightColor
+    readonly property color fg: Kirigami.Theme.textColor
     background: Rectangle {
         radius: 4
-        color: toggle.on ? Kirigami.Theme.highlightColor
-            : toggle.hovered ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.1)
-            : "transparent"
+        color: toggle.on ? Qt.rgba(toggle.accent.r, toggle.accent.g, toggle.accent.b, toggle.hovered ? 0.3 : 0.2)
+            : toggle.hovered ? Qt.rgba(toggle.fg.r, toggle.fg.g, toggle.fg.b, 0.08) : "transparent"
         border.width: 1
-        border.color: toggle.on ? Kirigami.Theme.highlightColor
-            : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.25)
-        opacity: toggle.enabled ? 1 : 0.4
+        border.color: toggle.on ? toggle.accent
+            : toggle.hovered ? Qt.rgba(toggle.fg.r, toggle.fg.g, toggle.fg.b, 0.2) : "transparent"
     }
 
     contentItem: Item {
@@ -45,22 +46,21 @@ QQC2.AbstractButton {
                     anchors.fill: parent
                     source: toggle.iconOn
                     isMask: true
-                    color: toggle.on ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
+                    color: toggle.on ? toggle.fg : Kirigami.Theme.disabledTextColor
                 }
                 Rectangle {
                     visible: !toggle.on
                     anchors.centerIn: parent
                     width: 2.5; height: 24; radius: 1.25
                     rotation: -45
-                    color: Kirigami.Theme.negativeTextColor
+                    color: Kirigami.Theme.disabledTextColor
                     antialiasing: true
                 }
             }
             QQC2.Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: toggle.label + (toggle.on ? " on" : " off")
-                font.bold: toggle.on
-                color: toggle.on ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
+                color: toggle.on ? toggle.fg : Kirigami.Theme.disabledTextColor
             }
         }
         opacity: toggle.enabled ? 1 : 0.4
