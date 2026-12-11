@@ -1,5 +1,9 @@
 #pragma once
 
+#include <optional>
+#include <QMargins>
+#include <QSize>
+
 #include "annotations.h"
 #include "grabber.h"
 
@@ -173,6 +177,8 @@ private:
     Mode m_mode = Picking;
     QRectF m_selection;
     bool m_windowAsRegion = false;
+    // Window frame to cut off the finished MP4 (window stream without title bar).
+    std::optional<std::pair<QMargins, QSize>> m_cropFrame;
     QByteArray m_window; // attached window uuid
     QRectF m_hover;
     bool m_recordAfterPick = false;

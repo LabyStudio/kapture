@@ -1,6 +1,9 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QMargins>
+#include <QSize>
+#include <functional>
 #include <QObject>
 #include <QPointer>
 #include <QRect>
@@ -20,6 +23,13 @@ class Recorder : public QObject
 public:
     Recorder(Config *config, Screencast *screencast, QObject *parent = nullptr);
     ~Recorder() override;
+
+    // Makes a copy of a finished MP4 of a window stream with the window frame
+    // cut off, without re-encoding (only the H.264 crop rectangle changes), in
+    // the background. margins and frame are logical pixels at the start.
+    // done() gets the cropped file, or an empty string when it failed.
+    static void cropFrame(const QString &file, const QMargins &margins, const QSize &frame, QObject *context,
+                          std::function<void(const QString &)> done);
 
     void startRegion(const QRect &region, qreal scale);
     void startWindow(const QString &uuid);

@@ -25,8 +25,11 @@ clicks through and the keyboard stays with your game or app. Until you start, a 
 resized by its handles and moved by the round knob beside it; a window selection follows its window.
 The outline and handles use the system accent colour; Settings → General → Appearance picks another.
 A window is captured without its title bar and borders (Settings → General → Windows). KWin's
-window stream always includes them, so such a window is recorded as the region of its contents:
-the recording keeps the window's position from when it starts.
+window stream always includes them. MP4 keeps that stream (it follows the window) and cuts the
+frame off after stopping by rewriting only the crop rectangle in the H.264 headers: a remux, no
+re-encoding, in the background. Nothing waits for it: the save dialog opens at once, and the cropped
+file replaces the saved one atomically wherever it went. WebM, GIF and WebP have no such header, so
+they record the window's contents as a region fixed where the window was at the start.
 
 - Start/stop: **Meta+Shift+R** (or Meta+R), pause/resume: **Meta+Shift+P**, also in fullscreen games.
 - The recording bar has three boxes: format (MP4 / WebM / GIF / WebP), frame rate, system sound,

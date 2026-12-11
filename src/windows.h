@@ -3,6 +3,7 @@
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+#include <QMargins>
 #include <QRect>
 
 #include <optional>
@@ -39,6 +40,9 @@ public:
     std::optional<Window> windowAt(const QPoint &pos) const;
     std::optional<Window> activeWindow() const;
     std::optional<Window> window(const QByteArray &uuid) const;
+    // The window's frame (title bar, borders) around its contents, and the
+    // frame's size; nullopt when unknown.
+    std::optional<std::pair<QMargins, QSize>> frame(const QByteArray &uuid) const;
 
 Q_SIGNALS:
     void geometryChanged(const QByteArray &uuid, const QRect &geometry);

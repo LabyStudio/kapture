@@ -129,7 +129,7 @@ QQC2.ApplicationWindow {
                     FormCard.FormSwitchDelegate {
                         icon.name: "window"
                         text: "Leave out the title bar"
-                        description: "A selected window is captured without its title bar and borders. Recordings then keep the window's position from when you start; moving the window during a recording is not followed."
+                        description: "A selected window is captured without its title bar and borders. MP4 recordings follow the window and lose the title bar right after you stop, in the background. WebM, GIF and WebP record the window's area as it was at the start."
                         checked: !config.windowFrame
                         onToggled: config.windowFrame = !checked
                     }

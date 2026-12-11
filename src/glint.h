@@ -40,6 +40,10 @@ public:
     void notifyError(const QString &message);
     // page: index of the page to show (2 = Recording), -1 keeps the current one.
     QQuickWindow *openSettings(int page = -1);
+    // Cuts the window frame off a finished recording in the background. Never
+    // waited for: the file is followed to wherever it goes meanwhile (saved,
+    // or kept as unsaved) and replaced there atomically when ready.
+    void cropRecording(const QString &tempFile, const QMargins &margins, const QSize &frame);
     QString shortcutText(const QString &action) const;
 
 public Q_SLOTS:
@@ -85,4 +89,6 @@ private:
     bool m_capturing = false;
     QString m_kwinScript;
     QString m_testSaveTo;
+    void moved(const QString &from, const QString &to); // a recording being cropped moved
+    QHash<QString, QString> m_cropping; // recording as it was finished -> where it is now
 };

@@ -904,7 +904,16 @@ void Session::startRecording()
 
     // KWin's window stream always includes the title bar and borders; without
     // them the window's contents are recorded as a region.
-    m_windowAsRegion = attached() && !m_glint->windows()->includeFrame();
+    // MP4 keeps the window stream (which follows the window) and cuts the
+    // frame off afterwards; the other formats can't, so they record a region.
+    m_windowAsRegion = false;
+    m_cropFrame.reset();
+    if (attached() && !m_glint->windows()->includeFrame()) {
+        if (m_glint->config()->format() == QLatin1String("mp4"))
+            m_cropFrame = m_glint->windows()->frame(m_window);
+        if (!m_cropFrame)
+            m_windowAsRegion = true;
+    }
     if (attached() && !m_windowAsRegion) {
         m_recorder->startWindow(QString::fromLatin1(m_window));
     } else {
@@ -922,6 +931,13 @@ void Session::recordingFinished(const QString &tempFile)
 {
     // The area and its toolbar step aside while the save dialog is open.
     setSuspended(true);
+    // Cutting off the window frame runs in the background; the save dialog
+    // does not wait for it (see Glint::cropRecording).
+    if (m_cropFrame) {
+        const auto [margins, frame] = *std::exchange(m_cropFrame, std::nullopt);
+        if (!margins.isNull())
+            m_glint->cropRecording(tempFile, margins, frame);
+    }
     m_glint->saveRecording(tempFile, this, [this]() {
         setSuspended(false);
         m_recorded = 0;

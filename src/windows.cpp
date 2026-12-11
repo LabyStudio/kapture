@@ -109,3 +109,18 @@ std::optional<WindowList::Window> WindowList::window(const QByteArray &uuid) con
     }
     return std::nullopt;
 }
+
+std::optional<std::pair<QMargins, QSize>> WindowList::frame(const QByteArray &uuid) const
+{
+    if (!m_wm)
+        return std::nullopt;
+    for (PlasmaWindow *w : m_wm->windows()) {
+        if (w->uuid() != uuid || !w->isValid())
+            continue;
+        const QRect f = w->geometry(), c = w->clientGeometry();
+        if (c.isEmpty() || !f.contains(c))
+            return std::nullopt;
+        return std::make_pair(QMargins(c.left() - f.left(), c.top() - f.top(), f.right() - c.right(), f.bottom() - c.bottom()), f.size());
+    }
+    return std::nullopt;
+}

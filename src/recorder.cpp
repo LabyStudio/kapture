@@ -6,8 +6,10 @@
 #include <PipeWireRecord>
 
 #include <QDir>
+#include <cmath>
 #include <QFileInfo>
 #include <QRandomGenerator>
+#include <QProcess>
 #include <QTimer>
 #include <memory>
 
@@ -167,4 +169,53 @@ void Recorder::stop()
         return;
     }
     m_record->stop();
+}
+
+void Recorder::cropFrame(const QString &file, const QMargins &margins, const QSize &frame, QObject *context,
+                         std::function<void(const QString &)> done)
+{
+    // 1. The stream's size in pixels gives the scale of the logical margins.
+    auto *probe = new QProcess(context);
+    QObject::connect(probe, &QProcess::finished, context, [=]() {
+        probe->deleteLater();
+        const QStringList wh = QString::fromLatin1(probe->readAllStandardOutput()).trimmed().split(QLatin1Char(','));
+        const int w = wh.value(0).toInt(), h = wh.value(1).toInt();
+        if (w <= 0 || h <= 0 || frame.isEmpty()) {
+            done({});
+            return;
+        }
+        const qreal sx = qreal(w) / frame.width(), sy = qreal(h) / frame.height();
+        // H.264 crops in steps of 2 pixels (4:2:0); round outwards into the frame.
+        const auto even = [](qreal v) { return (int(std::ceil(v)) + 1) & ~1; };
+        const int left = even(margins.left() * sx), right = even(margins.right() * sx);
+        const int top = even(margins.top() * sy), bottom = even(margins.bottom() * sy);
+        if (left + right >= w || top + bottom >= h) {
+            done({});
+            return;
+        }
+        // 2. Remux with a new crop rectangle. The values replace the encoder's
+        // own crop, which pads the picture to 16-pixel macroblocks.
+        const int padRight = (16 - w % 16) % 16, padBottom = (16 - h % 16) % 16;
+        const QString cropped = file + QStringLiteral(".crop.mp4");
+        auto *ffmpeg = new QProcess(context);
+        QObject::connect(ffmpeg, &QProcess::finished, context, [=](int code, QProcess::ExitStatus status) {
+            ffmpeg->deleteLater();
+            if (status == QProcess::NormalExit && code == 0 && QFileInfo(cropped).size() > 0) {
+                done(cropped);
+            } else {
+                qWarning("glint: cropping the window frame failed: %s", ffmpeg->readAllStandardError().constData());
+                QFile::remove(cropped);
+                done({});
+            }
+        });
+        ffmpeg->start(QStringLiteral("ffmpeg"),
+                      {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-y"), QStringLiteral("-i"), file, QStringLiteral("-map"),
+                       QStringLiteral("0"), QStringLiteral("-c"), QStringLiteral("copy"), QStringLiteral("-bsf:v"),
+                       QStringLiteral("h264_metadata=crop_left=%1:crop_right=%2:crop_top=%3:crop_bottom=%4")
+                           .arg(left).arg(right + padRight).arg(top).arg(bottom + padBottom),
+                       QStringLiteral("-movflags"), QStringLiteral("+faststart"), cropped});
+    });
+    probe->start(QStringLiteral("ffprobe"), {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-select_streams"), QStringLiteral("v:0"),
+                                             QStringLiteral("-show_entries"), QStringLiteral("stream=width,height"), QStringLiteral("-of"),
+                                             QStringLiteral("csv=p=0"), file});
 }
