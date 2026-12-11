@@ -114,6 +114,7 @@ void Overlay::start(Session *session, const QImage &image, const QElapsedTimer &
     connect(session, &Session::selectionChanged, this, &Overlay::updateInput);
     connect(session, &Session::draggingChanged, this, &Overlay::updateInput);
     connect(session, &Session::suspendedChanged, this, &Overlay::updateInput);
+    connect(session, &Session::menuRectChanged, this, &Overlay::updateInput);
     updateInput();
 }
 
@@ -170,6 +171,8 @@ void Overlay::updateInput()
     QRegion input;
     if (hasBar)
         input += bar.translated(-screen.topLeft()).toAlignedRect();
+    if (screen.intersects(m_session->menuRect()))
+        input += m_session->menuRect().translated(-screen.topLeft()).toAlignedRect();
     if (screen.intersects(m_session->gripRect()))
         input += m_session->gripRect().translated(-screen.topLeft()).toAlignedRect();
     if (m_session->adjustable()) {

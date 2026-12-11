@@ -25,7 +25,8 @@ clicks through and the keyboard stays with your game or app. Until you start, a 
 resized by its handles and moved by the round knob beside it; a window selection follows its window.
 
 - Start/stop: **Meta+Shift+R** (or Meta+R), pause/resume: **Meta+Shift+P**, also in fullscreen games.
-- System sound and microphone toggles, MP4 (H.264) / WebM / GIF / WebP, frame rate and cursor in ⚙.
+- The recording bar has three boxes: format (MP4 / WebM / GIF / WebP), frame rate, system sound and
+  microphone; start/stop, pause and the time; settings and close.
 - Stop opens the save dialog immediately: the video is encoded live on the GPU (VAAPI) into a
   hidden file next to its destination, so it is finished the moment you stop (measured: 2 ms) and
   saving is just a rename. Closing the dialog keeps the frame for another take; the unsaved clip

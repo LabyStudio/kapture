@@ -47,6 +47,9 @@ class Session : public QObject
     // True while the Settings window is open over a frozen screenshot: the
     // overlay steps aside and comes back unchanged when the window closes.
     Q_PROPERTY(bool suspended READ suspended NOTIFY suspendedChanged)
+    // Global rect of an open drop-down list of the toolbar (empty if none):
+    // while recording it must take clicks like the toolbar does.
+    Q_PROPERTY(QRectF menuRect READ menuRect WRITE setMenuRect NOTIFY menuRectChanged)
     // Global rect of the options popup (reported by the overlay showing it).
     // The knob to move a region while recording (inside is click-through).
     Q_PROPERTY(QRectF gripRect READ gripRect NOTIFY toolbarChanged)
@@ -97,6 +100,8 @@ public:
     QString sizeText() const;
     bool suspended() const { return m_suspended; }
     void setSuspended(bool suspended);
+    QRectF menuRect() const { return m_menuRect; }
+    void setMenuRect(const QRectF &r) { if (r != m_menuRect) { m_menuRect = r; Q_EMIT menuRectChanged(); } }
     QRectF gripRect() const { return m_gripRect; }
     QRectF mainScreen() const;
 
@@ -143,6 +148,7 @@ Q_SIGNALS:
     void textEditingChanged();
     void elapsedChanged();
     void suspendedChanged();
+    void menuRectChanged();
     void finished();
 
 private:
@@ -181,6 +187,7 @@ private:
     bool m_toolbarInside = false;
     QRectF m_gripRect;
     bool m_suspended = false;
+    QRectF m_menuRect;
 
     QString m_tool;
     QList<Shape> m_shapes;

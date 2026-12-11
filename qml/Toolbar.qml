@@ -16,6 +16,50 @@ Item {
     readonly property color textColor: main.palette.windowText
     // The main bar, so the overlay can anchor the options popup to it.
     readonly property Item mainBox: main
+    // Global position of this screen, to report open drop-down lists.
+    property point origin
+
+    // A compact drop-down for the recording bar. Its open list is reported
+    // to the session, so it takes clicks while everything else clicks through.
+    component BarCombo: QQC2.ComboBox {
+        id: combo
+        // Just wide enough for the longest choice plus the arrow.
+        Layout.preferredWidth: widest.advanceWidth + leftPadding + rightPadding + 36
+        TextMetrics {
+            id: widest
+            font: combo.font
+            text: combo.model.reduce((a, m) => m.text.length > a.length ? m.text : a, "")
+        }
+        property string tip
+        property var current
+        signal picked(var value)
+        focusPolicy: Qt.NoFocus
+        enabled: !bar.recording && !bar.busy
+        textRole: "text"
+        valueRole: "value"
+        currentIndex: Math.max(0, model.findIndex(m => m.value === current))
+        onActivated: picked(currentValue)
+        hoverEnabled: true
+        QQC2.ToolTip.visible: hovered && !popup.visible
+        QQC2.ToolTip.delay: 350
+        QQC2.ToolTip.text: tip
+        function report() {
+            if (!bar.session)
+                return;
+            if (!popup.visible) {
+                bar.session.menuRect = Qt.rect(0, 0, 0, 0);
+                return;
+            }
+            const p = combo.mapToItem(null, popup.x, popup.y);
+            bar.session.menuRect = Qt.rect(p.x + bar.origin.x, p.y + bar.origin.y, popup.width, popup.height);
+        }
+        Connections {
+            target: combo.popup
+            function onOpened() { Qt.callLater(combo.report) }
+            function onClosed() { combo.report() }
+            function onHeightChanged() { combo.report() }
+        }
+    }
     readonly property bool noAudio: config.format === "gif" || config.format === "webp"
     readonly property bool penOptions: frozen && (session?.tool.length ?? 0) > 0
 
@@ -119,6 +163,85 @@ Item {
             }
         }
 
+        // Recording options: format, frame rate, sound.
+        Box {
+            visible: !bar.frozen
+            anchors.verticalCenter: parent.verticalCenter
+            contentItem: RowLayout {
+                spacing: 4
+                BarCombo {
+                    tip: "File format"
+                    model: [{ text: "MP4", value: "mp4" }, { text: "WebM", value: "webm" }, { text: "GIF", value: "gif" }, { text: "WebP", value: "webp" }]
+                    current: config.format
+                    onPicked: value => config.format = value
+                }
+                BarCombo {
+                    tip: bar.noAudio ? "Frame rate (GIF and WebP: at most 30 fps)" : "Frame rate"
+                    model: [{ text: "24 fps", value: 24 }, { text: "30 fps", value: 30 }, { text: "60 fps", value: 60 }, { text: "120 fps", value: 120 }]
+                    current: config.fps
+                    onPicked: value => config.fps = value
+                }
+                Separator { baseColor: bar.textColor }
+                // Clear on/off switches for the audio sources.
+                AudioToggle {
+                    Layout.leftMargin: 4
+                    label: "Sound"
+                    on: config.systemAudio && !bar.noAudio
+                    iconOn: "audio-speakers-symbolic"
+                    tip: bar.noAudio ? "GIF and WebP have no sound"
+                        : config.systemAudio ? "Recording system sound — click to turn off" : "Not recording system sound — click to turn on"
+                    enabled: !bar.recording && !bar.busy && !bar.noAudio
+                    onClicked: config.systemAudio = !config.systemAudio
+                }
+                AudioToggle {
+                    Layout.leftMargin: 4
+                    Layout.rightMargin: 4
+                    label: "Mic"
+                    on: config.microphone && !bar.noAudio
+                    iconOn: "audio-input-microphone"
+                    tip: bar.noAudio ? "GIF and WebP have no sound"
+                        : config.microphone ? "Recording microphone — click to turn off" : "Not recording microphone — click to turn on"
+                    enabled: !bar.recording && !bar.busy && !bar.noAudio
+                    onClicked: config.microphone = !config.microphone
+                }
+            }
+        }
+
+        // Recording: start/stop, pause, time.
+        Box {
+            visible: !bar.frozen
+            anchors.verticalCenter: parent.verticalCenter
+            contentItem: RowLayout {
+                spacing: 0
+                ToolButton {
+                    icon.name: bar.recording ? "media-playback-stop" : "media-record"
+                    tip: bar.recording ? "Stop and save" : "Start recording"
+                    keys: bar.session?.shortcutText("record") ?? ""
+                    enabled: !bar.busy
+                    onClicked: bar.session.toggleRecording()
+                }
+                ToolButton {
+                    icon.name: bar.session?.mode === Session.Paused ? "media-playback-start" : "media-playback-pause"
+                    tip: bar.session?.mode === Session.Paused ? "Resume" : "Pause"
+                    keys: bar.session?.shortcutText("pause") ?? ""
+                    enabled: bar.recording
+                    onClicked: bar.session.togglePause()
+                }
+                QQC2.Label {
+                    id: timeLabel
+                    // Fixed width, so the bar does not jitter while counting.
+                    Layout.preferredWidth: Math.max(implicitWidth, timeMetrics.width)
+                    Layout.leftMargin: 6
+                    horizontalAlignment: Text.AlignHCenter
+                    text: bar.busy ? "Saving…" : (bar.session?.elapsed ?? "")
+                    font.features: { "tnum": 1 }
+                    color: bar.session?.mode === Session.Recording ? "#da4453" : bar.textColor
+                    TextMetrics { id: timeMetrics; text: "00:00"; font: timeLabel.font }
+                }
+                Item { implicitWidth: 6 }
+            }
+        }
+
         Box {
             id: main
             anchors.verticalCenter: parent.verticalCenter
@@ -162,54 +285,6 @@ Item {
                     visible: !bar.frozen
                     spacing: 0
 
-                    ToolButton {
-                        icon.name: bar.recording ? "media-playback-stop" : "media-record"
-                        tip: bar.recording ? "Stop and save" : "Start recording"
-                        keys: bar.session?.shortcutText("record") ?? ""
-                        enabled: !bar.busy
-                        onClicked: bar.session.toggleRecording()
-                    }
-                    ToolButton {
-                        icon.name: bar.session?.mode === Session.Paused ? "media-playback-start" : "media-playback-pause"
-                        tip: bar.session?.mode === Session.Paused ? "Resume" : "Pause"
-                        keys: bar.session?.shortcutText("pause") ?? ""
-                        enabled: bar.recording
-                        onClicked: bar.session.togglePause()
-                    }
-                    QQC2.Label {
-                        id: timeLabel
-                        // Fixed width, so the bar does not jitter while counting.
-                        Layout.preferredWidth: Math.max(implicitWidth, timeMetrics.width)
-                        Layout.leftMargin: 6
-                        horizontalAlignment: Text.AlignHCenter
-                        text: bar.busy ? "Saving…" : (bar.session?.elapsed ?? "")
-                        font.features: { "tnum": 1 }
-                        color: bar.session?.mode === Session.Recording ? "#da4453" : bar.textColor
-                        TextMetrics { id: timeMetrics; text: "00:00"; font: timeLabel.font }
-                    }
-                    Separator { baseColor: bar.textColor }
-                    // Clear on/off switches for the audio sources.
-                    AudioToggle {
-                        Layout.leftMargin: 4
-                        label: "Sound"
-                        on: config.systemAudio && !bar.noAudio
-                        iconOn: "audio-speakers-symbolic"
-                        tip: bar.noAudio ? "GIF and WebP have no sound"
-                            : config.systemAudio ? "Recording system sound — click to turn off" : "Not recording system sound — click to turn on"
-                        enabled: !bar.recording && !bar.busy && !bar.noAudio
-                        onClicked: config.systemAudio = !config.systemAudio
-                    }
-                    AudioToggle {
-                        Layout.leftMargin: 4
-                        Layout.rightMargin: 4
-                        label: "Mic"
-                        on: config.microphone && !bar.noAudio
-                        iconOn: "audio-input-microphone"
-                        tip: bar.noAudio ? "GIF and WebP have no sound"
-                            : config.microphone ? "Recording microphone — click to turn off" : "Not recording microphone — click to turn on"
-                        enabled: !bar.recording && !bar.busy && !bar.noAudio
-                        onClicked: config.microphone = !config.microphone
-                    }
                     ToolButton {
                         icon.name: "configure"
                         tip: "Settings (" + config.format.toUpperCase() + ", " + config.fps + " fps)"

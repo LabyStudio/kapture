@@ -214,6 +214,7 @@ Item {
     Toolbar {
         id: toolbar
         session: root.session
+        origin: Qt.point(root.screenRect.x, root.screenRect.y)
         readonly property rect r: root.active ? root.local(root.session?.toolbarRect) : Qt.rect(0, 0, 0, 0)
         x: r.x; y: r.y
         visible: root.active && r.width > 0 && r.x + r.width / 2 >= 0 && r.x + r.width / 2 < root.width
