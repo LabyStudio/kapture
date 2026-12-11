@@ -38,7 +38,8 @@ public:
     // Shows the save dialog for a finished recording; done() runs when it closes.
     void saveRecording(const QString &tempFile, QObject *context, std::function<void()> done);
     void notifyError(const QString &message);
-    QQuickWindow *openSettings();
+    // page: index of the page to show (2 = Recording), -1 keeps the current one.
+    QQuickWindow *openSettings(int page = -1);
     QString shortcutText(const QString &action) const;
 
 public Q_SLOTS:

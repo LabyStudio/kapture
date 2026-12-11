@@ -448,7 +448,7 @@ void Glint::notifyError(const QString &message)
     n->sendEvent();
 }
 
-QQuickWindow *Glint::openSettings()
+QQuickWindow *Glint::openSettings(int page)
 {
     if (!m_settings) {
         QQmlComponent component(&m_engine, QStringLiteral("Glint"), QStringLiteral("Settings"));
@@ -472,6 +472,8 @@ QQuickWindow *Glint::openSettings()
         shortcuts << QVariantMap{{QStringLiteral("label"), a->text()}, {QStringLiteral("keys"), keys.join(QStringLiteral(", "))}};
     }
     m_settings->setProperty("shortcuts", shortcuts);
+    if (page >= 0)
+        m_settings->setProperty("page", page);
     if (qEnvironmentVariableIsSet("GLINT_SETTINGS_PAGE")) // for screenshots of each page
         m_settings->setProperty("page", qEnvironmentVariableIntValue("GLINT_SETTINGS_PAGE"));
     if (const QString shot = qEnvironmentVariable("GLINT_SETTINGS_SHOT"); !shot.isEmpty())

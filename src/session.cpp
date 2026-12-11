@@ -800,7 +800,8 @@ void Session::cancelText()
 
 void Session::openSettings()
 {
-    QQuickWindow *settings = m_glint->openSettings();
+    // From the recording bar, straight to the Recording page.
+    QQuickWindow *settings = m_glint->openSettings(frozen() ? -1 : 2);
     if (!settings || !frozen())
         return; // while recording the overlay clicks through: nothing in the way
     // The frozen overlay covers every window: step aside while Settings is
