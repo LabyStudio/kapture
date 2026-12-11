@@ -516,7 +516,7 @@ QQC2.ApplicationWindow {
             radius: width / 2
             color: "transparent"
             border.width: 2
-            border.color: sw.current ? Kirigami.Theme.highlightColor
+            border.color: sw.current ? systemAccent
                 : swArea.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.4)
                 : "transparent"
         }
