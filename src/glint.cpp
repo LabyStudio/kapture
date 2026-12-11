@@ -153,7 +153,8 @@ void Glint::setupShortcuts()
         connect(a, &QAction::triggered, this, slot);
         m_actions.insert(QLatin1String(id), a);
     };
-    add("region", QStringLiteral("Capture a region or window"), {Qt::Key_Print, Qt::META | Qt::SHIFT | Qt::Key_S}, &Glint::Region);
+    add("region", QStringLiteral("Capture a region or window"), {Qt::Key_Print, Qt::META | Qt::SHIFT | Qt::Key_S, Qt::META | Qt::SHIFT | Qt::Key_Print},
+        &Glint::Region);
     add("fullscreen", QStringLiteral("Capture the screen under the cursor"), {Qt::SHIFT | Qt::Key_Print}, &Glint::FullScreen);
     add("activewindow", QStringLiteral("Capture the active window"), {Qt::META | Qt::Key_Print}, &Glint::ActiveWindow);
     add("windowundercursor", QStringLiteral("Capture the window under the cursor"), {Qt::META | Qt::CTRL | Qt::Key_Print},
