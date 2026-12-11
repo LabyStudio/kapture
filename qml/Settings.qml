@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.formcard as FormCard
@@ -16,6 +17,7 @@ QQC2.ApplicationWindow {
     minimumHeight: 480
 
     // [{ label, keys }] for the global shortcuts; filled in by C++ on open.
+    property var micDevices: []
     property var shortcuts: []
     property alias page: nav.currentIndex
     readonly property bool hasAudio: config.format === "mp4" || config.format === "webm"
@@ -157,6 +159,85 @@ QQC2.ApplicationWindow {
                         description: "Preview. yyyy MM dd HH mm ss are replaced by the date and time; text in 'single quotes' stays as it is."
                     }
                 }
+
+                FormCard.FormHeader { title: "Appearance" }
+                FormCard.FormCard {
+                    FormCard.AbstractFormDelegate {
+                        background: null
+                        contentItem: ColumnLayout {
+                            spacing: Kirigami.Units.largeSpacing
+                            RowLayout {
+                                spacing: Kirigami.Units.largeSpacing
+                                Kirigami.Icon {
+                                    source: "color-management"
+                                    implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                                    implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                                }
+                                ColumnLayout {
+                                    spacing: 0
+                                    Layout.fillWidth: true
+                                    QQC2.Label { text: "Selection colour" }
+                                    QQC2.Label {
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.Wrap
+                                        font: Kirigami.Theme.smallFont
+                                        color: Kirigami.Theme.disabledTextColor
+                                        text: "The outline and handles of the selected area. The system accent colour follows your Plasma colours."
+                                    }
+                                }
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                Layout.leftMargin: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.largeSpacing
+                                spacing: Kirigami.Units.smallSpacing
+                                Repeater {
+                                    // "" = system accent; then Plasma's accent colours and white.
+                                    model: ["", "#e93a9a", "#e93d58", "#e9643a", "#e8cb2d", "#3dd425", "#00d3b8", "#3daee9", "#b875dc", "#926ee4", "#ffffff"]
+                                    delegate: Rectangle {
+                                        required property string modelData
+                                        readonly property bool current: modelData === "" ? config.outlineColor === ""
+                                            : config.outlineColor !== "" && Qt.colorEqual(config.outlineColor, modelData)
+                                        width: 26; height: 26; radius: 13
+                                        color: modelData === "" ? systemAccent : modelData
+                                        border.width: current ? 3 : 1
+                                        border.color: current ? Kirigami.Theme.textColor : Qt.rgba(0.5, 0.5, 0.5, 0.8)
+                                        Kirigami.Icon {
+                                            visible: parent.modelData === ""
+                                            anchors.centerIn: parent
+                                            width: 14; height: 14
+                                            source: "kde"
+                                            isMask: true
+                                            color: "white"
+                                        }
+                                        MouseArea {
+                                            id: swatchArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: config.outlineColor = parent.modelData
+                                        }
+                                        QQC2.ToolTip.visible: swatchArea.containsMouse
+                                        QQC2.ToolTip.delay: 350
+                                        QQC2.ToolTip.text: modelData === "" ? "System accent colour (default)" : modelData
+                                    }
+                                }
+                                QQC2.Button {
+                                    text: "Custom…"
+                                    icon.name: "color-picker"
+                                    onClicked: {
+                                        outlineDialog.selectedColor = config.outlineColor !== "" ? config.outlineColor : systemAccent;
+                                        outlineDialog.open();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                ColorDialog {
+                    id: outlineDialog
+                    title: "Selection colour"
+                    onAccepted: config.outlineColor = selectedColor.toString()
+                }
             }
 
             // Screenshots -----------------------------------------------
@@ -287,10 +368,20 @@ QQC2.ApplicationWindow {
                     FormCard.FormSwitchDelegate {
                         icon.name: "audio-input-microphone"
                         text: "Record the microphone"
-                        description: window.hasAudio ? "Your default input device." : "Not available for GIF and WebP."
+                        description: window.hasAudio ? "Your voice, from the microphone chosen below." : "Not available for GIF and WebP."
                         enabled: window.hasAudio
                         checked: config.microphone && window.hasAudio
                         onToggled: config.microphone = checked
+                    }
+                    FormCard.FormDelegateSeparator {}
+                    ComboRow {
+                        enabled: window.hasAudio && config.microphone
+                        iconName: "audio-input-microphone-symbolic"
+                        label: "Microphone"
+                        description: "The input device to record."
+                        model: [{ text: "System default", value: "" }].concat(window.micDevices)
+                        current: config.micDevice
+                        onPicked: value => config.micDevice = value
                     }
                 }
             }

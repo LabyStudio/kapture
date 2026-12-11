@@ -21,6 +21,10 @@ class Config : public QObject
     Q_PROPERTY(bool systemAudio READ systemAudio WRITE setSystemAudio NOTIFY changed)
     Q_PROPERTY(bool microphone READ microphone WRITE setMicrophone NOTIFY changed)
     Q_PROPERTY(QColor penColor READ penColor WRITE setPenColor NOTIFY changed)
+    // Colour of the selection outline and handles; empty = the system accent colour.
+    // Microphone to record (PipeWire node.name); empty = the default input.
+    Q_PROPERTY(QString micDevice READ micDevice WRITE setMicDevice NOTIFY changed)
+    Q_PROPERTY(QString outlineColor READ outlineColor WRITE setOutlineColor NOTIFY changed)
     Q_PROPERTY(int penWidth READ penWidth WRITE setPenWidth NOTIFY changed)
 
 public:
@@ -38,6 +42,8 @@ public:
     bool systemAudio() const { return flag("systemAudio", true); }
     bool microphone() const { return flag("microphone", false); }
     QColor penColor() const { return QColor(str("penColor", QStringLiteral("#ff3b30"))); }
+    QString micDevice() const { return str("micDevice", QString()); }
+    QString outlineColor() const { return str("outlineColor", QString()); }
     int penWidth() const { return m_settings.value("penWidth", 4).toInt(); }
 
     void setScreenshotDir(const QString &v) { set("screenshotDir", v); }
@@ -52,6 +58,8 @@ public:
     void setSystemAudio(bool v) { set("systemAudio", v); }
     void setMicrophone(bool v) { set("microphone", v); }
     void setPenColor(const QColor &v) { set("penColor", v.name()); }
+    void setMicDevice(const QString &v) { set("micDevice", v); }
+    void setOutlineColor(const QString &v) { set("outlineColor", v); }
     void setPenWidth(int v) { set("penWidth", v); }
 
     // A new file name (without folder) from the pattern, e.g. "Glint_2026-12-11_14-03-22".

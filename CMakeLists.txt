@@ -34,6 +34,7 @@ qt_add_executable(glint
     src/annotations.cpp src/annotations.h
     src/screencast.cpp src/screencast.h
     src/recorder.cpp src/recorder.h
+    src/audiodevices.cpp src/audiodevices.h
 )
 
 qt6_generate_wayland_protocol_client_sources(glint

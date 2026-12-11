@@ -13,8 +13,9 @@ Item {
     readonly property rect screenRect: overlay.screenRect
     readonly property bool active: session !== null
     readonly property bool frozen: session?.frozen ?? false
-    // The system accent colour (Breeze blue by default), like every Plasma control.
-    readonly property color accent: systemAccent
+    // The selection colour: the system accent colour (like every Plasma
+    // control) unless another one is chosen in Settings.
+    readonly property color accent: config.outlineColor.length > 0 ? config.outlineColor : systemAccent
     readonly property color recordColor: session?.mode === Session.Paused ? "#f67400" : "#da4453"
 
     width: overlay.width
@@ -96,6 +97,7 @@ Item {
     // The selection outline sits just outside the selection, so it never
     // covers (or gets recorded into) the selected pixels.
     Rectangle {
+        id: outline
         readonly property int w: root.active && root.session?.recordingMode ? 3 : 2
         visible: root.active && (root.session?.hasSelection ?? false)
         x: root.sel.x - w; y: root.sel.y - w
@@ -114,8 +116,9 @@ Item {
             readonly property real fx: [0, 0.5, 1, 1, 1, 0.5, 0, 0][index]
             readonly property real fy: [0, 0, 0, 0.5, 1, 1, 1, 0.5][index]
             width: 10; height: 10; radius: 5
-            x: root.sel.x + fx * root.sel.width - width / 2 + (fx - 0.5) * 6
-            y: root.sel.y + fy * root.sel.height - height / 2 + (fy - 0.5) * 6
+            // Centred on the outline, which runs outside the selection.
+            x: root.sel.x + fx * root.sel.width - width / 2 + (fx - 0.5) * outline.w
+            y: root.sel.y + fy * root.sel.height - height / 2 + (fy - 0.5) * outline.w
             color: root.accent
             border.color: "white"
             border.width: 1.5

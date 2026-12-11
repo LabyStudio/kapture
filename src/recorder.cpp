@@ -1,5 +1,6 @@
 #include "recorder.h"
 #include "config.h"
+#include "audiodevices.h"
 #include "screencast.h"
 
 #include <PipeWireRecord>
@@ -7,6 +8,8 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QRandomGenerator>
+#include <QTimer>
+#include <memory>
 
 Recorder::Recorder(Config *config, Screencast *screencast, QObject *parent)
     : QObject(parent)
@@ -119,6 +122,21 @@ void Recorder::begin(ScreencastStream *stream, const QString &error)
         });
         m_started = true;
         m_record->start();
+
+        // A chosen microphone: move our input stream there as soon as it exists.
+        const QString mic = m_config->micDevice();
+        if (m_record->recordMicrophone() && !mic.isEmpty()) {
+            auto *timer = new QTimer(this);
+            auto tries = std::make_shared<int>(0);
+            connect(timer, &QTimer::timeout, this, [timer, tries, mic]() {
+                if (AudioDevices::moveOwnMicrophone(mic) || ++*tries > 40) {
+                    if (*tries > 40)
+                        qWarning("glint: could not move the microphone stream to %s", qPrintable(mic));
+                    timer->deleteLater();
+                }
+            });
+            timer->start(100);
+        }
     });
 }
 

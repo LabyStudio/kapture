@@ -1,4 +1,5 @@
 #include "glint.h"
+#include "audiodevices.h"
 #include "config.h"
 #include "overlay.h"
 #include "screencast.h"
@@ -472,6 +473,7 @@ QQuickWindow *Glint::openSettings(int page)
         shortcuts << QVariantMap{{QStringLiteral("label"), a->text()}, {QStringLiteral("keys"), keys.join(QStringLiteral(", "))}};
     }
     m_settings->setProperty("shortcuts", shortcuts);
+    m_settings->setProperty("micDevices", AudioDevices::inputs());
     if (page >= 0)
         m_settings->setProperty("page", page);
     if (qEnvironmentVariableIsSet("GLINT_SETTINGS_PAGE")) // for screenshots of each page

@@ -130,20 +130,38 @@ Item {
                 Separator { baseColor: bar.textColor; visible: bar.penOptions }
                 RowLayout {
                     visible: bar.penOptions
-                    spacing: 4
+                    spacing: 2
                 Repeater {
                     model: ["#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#0a84ff", "#af52de", "#ffffff", "#000000"]
-                    delegate: Rectangle {
+                    delegate: Item {
+                        id: swatch
                         required property string modelData
-                        Layout.leftMargin: 2
-                        width: 20; height: 20; radius: 10
-                        color: modelData
-                        border.width: Qt.colorEqual(config.penColor, modelData) ? 3 : 1
-                        border.color: Qt.colorEqual(config.penColor, modelData) ? main.palette.highlight : Qt.rgba(0.5, 0.5, 0.5, 0.8)
-                        MouseArea {
+                        readonly property bool current: Qt.colorEqual(config.penColor, modelData)
+                        Layout.preferredWidth: 26; Layout.preferredHeight: 26
+                        Layout.alignment: Qt.AlignVCenter
+                        // Selection: an accent ring with a gap around the dot.
+                        Rectangle {
                             anchors.fill: parent
+                            radius: width / 2
+                            color: "transparent"
+                            border.width: 2
+                            border.color: swatch.current ? (systemAccent ?? main.palette.highlight)
+                                : swatchArea.containsMouse ? Qt.rgba(bar.textColor.r, bar.textColor.g, bar.textColor.b, 0.4)
+                                : "transparent"
+                        }
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 18; height: 18; radius: 9
+                            color: swatch.modelData
+                            border.width: 1
+                            border.color: Qt.rgba(0.5, 0.5, 0.5, 0.8)
+                        }
+                        MouseArea {
+                            id: swatchArea
+                            anchors.fill: parent
+                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: config.penColor = parent.modelData
+                            onClicked: config.penColor = swatch.modelData
                         }
                     }
                 }
