@@ -22,7 +22,7 @@ Item {
 
     Row {
         id: row
-        spacing: 6
+        spacing: 14
 
         // Pen options: colour and thickness.
         Box {
