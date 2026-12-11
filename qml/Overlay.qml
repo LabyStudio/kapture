@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as QQC2
+import org.kde.kirigami as Kirigami
 import Glint
 
 // One monitor's part of a Glint session. All session geometry is global;
@@ -224,23 +225,22 @@ Item {
     }
 
     // Move knob: while recording the inside of the area clicks through, so
-    // this is the handle to drag the area around.
+    // this round button is the handle to drag the area around.
     Rectangle {
         id: grip
         readonly property rect r: root.session ? root.local(root.session.gripRect) : Qt.rect(0, 0, 0, 0)
         visible: r.width > 0 && r.x + r.width > 0 && r.x < root.width && r.y + r.height > 0 && r.y < root.height
         x: r.x; y: r.y; width: r.width; height: r.height
-        radius: height / 2
-        color: gripArea.containsMouse || gripArea.pressed ? Qt.lighter(root.accent, 1.15) : root.accent
+        radius: width / 2
+        color: gripArea.pressed ? Qt.darker(root.accent, 1.15) : gripArea.containsMouse ? Qt.lighter(root.accent, 1.15) : root.accent
         border.color: "white"
-        border.width: 1.5
-        Row {
+        border.width: 2
+        Kirigami.Icon {
             anchors.centerIn: parent
-            spacing: 4
-            Repeater {
-                model: 3
-                delegate: Rectangle { width: 5; height: 5; radius: 2.5; color: "white" }
-            }
+            width: 18; height: 18
+            source: "transform-move"
+            isMask: true
+            color: "white"
         }
         MouseArea {
             id: gripArea

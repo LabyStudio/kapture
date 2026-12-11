@@ -273,17 +273,33 @@ void Session::updateToolbar()
 
     }
 
-    // Move knob: centred above the selection, or just inside its top edge.
-    // Always there for a region that can be moved (also while it is being
-    // dragged, so a drag started on it keeps going); never for a window.
+    // Move knob: outside the right edge, vertically centred; else left,
+    // above, below; inside the right edge as a last resort. Always there for a
+    // region that can be moved (also while it is being dragged, so a drag
+    // started on it keeps going); never for a window.
     if (adjustable() && m_gesture != Creating) {
         const QRectF sel = m_selection;
         const QRectF screen = mainScreen();
         const QRectF visible = screen & sel;
-        const QSizeF gs(56, 20);
-        grip = QRectF(visible.center().x() - gs.width() / 2, sel.top() - 8 - gs.height(), gs.width(), gs.height());
-        if (!screen.contains(grip) || grip.intersects(rect))
-            grip.moveTop(sel.top() + 8);
+        const qreal d = 30, gap = 12;
+        const QPointF c = visible.center();
+        const QList<QRectF> candidates{
+            QRectF(sel.right() + gap, c.y() - d / 2, d, d),
+            QRectF(sel.left() - gap - d, c.y() - d / 2, d, d),
+            QRectF(c.x() - d / 2, sel.top() - gap - d, d, d),
+            QRectF(c.x() - d / 2, sel.bottom() + gap, d, d),
+        };
+        for (const QRectF &k : candidates) {
+            if (screen.contains(k) && !k.intersects(rect) && !k.intersects(sel)) {
+                grip = k;
+                break;
+            }
+        }
+        if (grip.isNull()) {
+            grip = QRectF(visible.right() - gap - d, c.y() - d / 2, d, d);
+            if (grip.intersects(rect))
+                grip.moveBottom(rect.top() - gap);
+        }
     }
     if (rect != m_toolbarRect || inside != m_toolbarInside || grip != m_gripRect) {
         m_toolbarRect = rect;
