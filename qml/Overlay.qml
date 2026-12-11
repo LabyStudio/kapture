@@ -14,7 +14,7 @@ Item {
     readonly property bool active: session !== null
     readonly property bool frozen: session?.frozen ?? false
     // The system accent colour (Breeze blue by default), like every Plasma control.
-    readonly property color accent: Kirigami.Theme.highlightColor
+    readonly property color accent: systemAccent
     readonly property color recordColor: session?.mode === Session.Paused ? "#f67400" : "#da4453"
 
     width: overlay.width

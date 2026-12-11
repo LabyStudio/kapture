@@ -8,6 +8,7 @@
 #include <KNotification>
 
 #include <QMouseEvent>
+#include <QPalette>
 #include <QTimer>
 #include <QAction>
 #include <QElapsedTimer>
@@ -63,6 +64,15 @@ Glint::Glint(QObject *parent)
     , m_windows(new WindowList(this))
 {
     m_engine.rootContext()->setContextProperty(QStringLiteral("config"), m_config);
+    // The accent colour of a focused window, fixed: while recording the
+    // overlay loses focus with every click elsewhere, and the colour scheme's
+    // unfocused selection colour (dark blue in Breeze) looks like a glitch.
+    const auto updateAccent = [this]() {
+        m_engine.rootContext()->setContextProperty(QStringLiteral("systemAccent"),
+                                                   QGuiApplication::palette().color(QPalette::Active, QPalette::Highlight));
+    };
+    updateAccent();
+    connect(qGuiApp, &QGuiApplication::paletteChanged, this, updateAccent);
 
     for (QScreen *s : QGuiApplication::screens())
         addScreen(s);

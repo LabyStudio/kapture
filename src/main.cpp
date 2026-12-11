@@ -5,6 +5,7 @@
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#include <QQuickStyle>
 #include <QTimer>
 
 // `glint` with no arguments captures a region (that is what the launcher does).
@@ -17,6 +18,11 @@ int main(int argc, char **argv)
     QApplication::setApplicationVersion(QStringLiteral(GLINT_VERSION));
     QApplication::setDesktopFileName(QStringLiteral("de.labystudio.glint"));
     QApplication app(argc, argv);
+    // Breeze for the QML controls, like every KDE app. Without this Glint
+    // falls back to Qt's plain style whenever the session does not export
+    // QT_QUICK_CONTROLS_STYLE (e.g. when started by systemd or autostart).
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
+        QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
     QApplication::setQuitOnLastWindowClosed(false);
 
     QCommandLineParser parser;
