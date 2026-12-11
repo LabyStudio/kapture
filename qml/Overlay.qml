@@ -13,7 +13,8 @@ Item {
     readonly property rect screenRect: overlay.screenRect
     readonly property bool active: session !== null
     readonly property bool frozen: session?.frozen ?? false
-    readonly property color accent: "#3daee9"
+    // The system accent colour (Breeze blue by default), like every Plasma control.
+    readonly property color accent: Kirigami.Theme.highlightColor
     readonly property color recordColor: session?.mode === Session.Paused ? "#f67400" : "#da4453"
 
     width: overlay.width
@@ -232,15 +233,20 @@ Item {
         visible: r.width > 0 && r.x + r.width > 0 && r.x < root.width && r.y + r.height > 0 && r.y < root.height
         x: r.x; y: r.y; width: r.width; height: r.height
         radius: width / 2
-        color: gripArea.pressed ? Qt.darker(root.accent, 1.15) : gripArea.containsMouse ? Qt.lighter(root.accent, 1.15) : root.accent
-        border.color: "white"
-        border.width: 2
+        // Styled like the toolbar: window background, faint border, accent on hover.
+        Kirigami.Theme.colorSet: Kirigami.Theme.Window
+        Kirigami.Theme.inherit: false
+        color: gripArea.pressed ? Qt.tint(Kirigami.Theme.backgroundColor, Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.35))
+            : gripArea.containsMouse ? Qt.tint(Kirigami.Theme.backgroundColor, Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.15))
+            : Kirigami.Theme.backgroundColor
+        border.color: gripArea.containsMouse || gripArea.pressed ? root.accent
+            : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.2)
+        border.width: 1
         Kirigami.Icon {
             anchors.centerIn: parent
-            width: 18; height: 18
+            width: 16; height: 16
             source: "transform-move"
-            isMask: true
-            color: "white"
+            color: Kirigami.Theme.textColor
         }
         MouseArea {
             id: gripArea
