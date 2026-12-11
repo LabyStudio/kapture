@@ -80,7 +80,7 @@ Item {
 
     Row {
         id: row
-        spacing: 14
+        spacing: 6
 
         // Editing: tools, undo/redo and, while a tool is active, its colour
         // and thickness. Its own box, beside the main bar.
@@ -211,7 +211,6 @@ Item {
                 Separator { baseColor: bar.textColor }
                 // Clear on/off switches for the audio sources.
                 AudioToggle {
-                    Layout.leftMargin: 4
                     label: "Sound"
                     on: config.systemAudio && !bar.noAudio
                     iconOn: "audio-speakers-symbolic"
@@ -220,7 +219,6 @@ Item {
                 }
                 AudioToggle {
                     Layout.leftMargin: 4
-                    Layout.rightMargin: 4
                     label: "Mic"
                     on: config.microphone && !bar.noAudio
                     iconOn: "audio-input-microphone"
@@ -229,6 +227,8 @@ Item {
                 }
                 Separator { baseColor: bar.textColor }
                 ToolButton {
+                    // As much room on the right as the separator leaves on the left.
+                    Layout.rightMargin: 6
                     icon.name: "configure"
                     tip: "Settings"
                     onClicked: bar.session.openSettings()

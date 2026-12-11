@@ -65,6 +65,10 @@ Glint::Glint(QObject *parent)
     , m_windows(new WindowList(this))
 {
     m_engine.rootContext()->setContextProperty(QStringLiteral("config"), m_config);
+    m_windows->setIncludeFrame(m_config->windowFrame());
+    connect(m_config, &Config::changed, this, [this]() {
+        m_windows->setIncludeFrame(m_config->windowFrame());
+    });
     // The accent colour of a focused window, fixed: while recording the
     // overlay loses focus with every click elsewhere, and the colour scheme's
     // unfocused selection colour (dark blue in Breeze) looks like a glitch.

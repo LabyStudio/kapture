@@ -24,11 +24,16 @@ class WindowList : public QObject
 public:
     struct Window {
         QByteArray uuid;
-        QRect geometry; // frame geometry, global logical coordinates
+        QRect geometry; // the window's area (see setIncludeFrame), global logical coordinates
         QString title;
     };
 
     explicit WindowList(QObject *parent = nullptr);
+
+    // Whether a window's area includes its title bar and borders (the frame)
+    // or only its contents. Picking always hits the whole frame.
+    void setIncludeFrame(bool include) { m_includeFrame = include; }
+    bool includeFrame() const { return m_includeFrame; }
 
     // Topmost visible window on the current desktop that contains pos.
     std::optional<Window> windowAt(const QPoint &pos) const;
@@ -41,9 +46,11 @@ Q_SIGNALS:
 
 private:
     bool isVisible(KWayland::Client::PlasmaWindow *w) const;
-    static Window toWindow(KWayland::Client::PlasmaWindow *w);
+    Window toWindow(KWayland::Client::PlasmaWindow *w) const;
+    QRect area(KWayland::Client::PlasmaWindow *w) const;
     void track(KWayland::Client::PlasmaWindow *w);
 
     KWayland::Client::PlasmaWindowManagement *m_wm = nullptr;
     KWayland::Client::PlasmaVirtualDesktopManagement *m_vd = nullptr;
+    bool m_includeFrame = false;
 };

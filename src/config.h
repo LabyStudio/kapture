@@ -24,6 +24,8 @@ class Config : public QObject
     // Colour of the selection outline and handles; empty = the system accent colour.
     // Microphone to record (PipeWire node.name); empty = the default input.
     Q_PROPERTY(QString micDevice READ micDevice WRITE setMicDevice NOTIFY changed)
+    // Window selections include the title bar and borders.
+    Q_PROPERTY(bool windowFrame READ windowFrame WRITE setWindowFrame NOTIFY changed)
     Q_PROPERTY(QString outlineColor READ outlineColor WRITE setOutlineColor NOTIFY changed)
     Q_PROPERTY(int penWidth READ penWidth WRITE setPenWidth NOTIFY changed)
 
@@ -43,6 +45,7 @@ public:
     bool microphone() const { return flag("microphone", false); }
     QColor penColor() const { return QColor(str("penColor", QStringLiteral("#ff3b30"))); }
     QString micDevice() const { return str("micDevice", QString()); }
+    bool windowFrame() const { return flag("windowFrame", false); }
     QString outlineColor() const { return str("outlineColor", QString()); }
     int penWidth() const { return m_settings.value("penWidth", 4).toInt(); }
 
@@ -59,6 +62,7 @@ public:
     void setMicrophone(bool v) { set("microphone", v); }
     void setPenColor(const QColor &v) { set("penColor", v.name()); }
     void setMicDevice(const QString &v) { set("micDevice", v); }
+    void setWindowFrame(bool v) { set("windowFrame", v); }
     void setOutlineColor(const QString &v) { set("outlineColor", v); }
     void setPenWidth(int v) { set("penWidth", v); }
 

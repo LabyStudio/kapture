@@ -172,6 +172,7 @@ private:
     Grabber::Images m_images;
     Mode m_mode = Picking;
     QRectF m_selection;
+    bool m_windowAsRegion = false;
     QByteArray m_window; // attached window uuid
     QRectF m_hover;
     bool m_recordAfterPick = false;

@@ -24,6 +24,9 @@ Press the screenshot key: every monitor freezes in about 50 ms and you get a cro
 clicks through and the keyboard stays with your game or app. Until you start, a region can still be
 resized by its handles and moved by the round knob beside it; a window selection follows its window.
 The outline and handles use the system accent colour; Settings → General → Appearance picks another.
+A window is captured without its title bar and borders (Settings → General → Windows). KWin's
+window stream always includes them, so such a window is recorded as the region of its contents:
+the recording keeps the window's position from when it starts.
 
 - Start/stop: **Meta+Shift+R** (or Meta+R), pause/resume: **Meta+Shift+P**, also in fullscreen games.
 - The recording bar has three boxes: format (MP4 / WebM / GIF / WebP), frame rate, system sound,

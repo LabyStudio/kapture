@@ -39,8 +39,10 @@ Session::Session(Glint *glint, const Grabber::Images &images, QObject *parent)
 
     // An attached window is followed while the desktop is live (recording).
     connect(glint->windows(), &WindowList::geometryChanged, this, [this](const QByteArray &uuid, const QRect &g) {
-        // (KWin's window stream follows the window by itself.)
-        if (uuid == m_window && recordingMode())
+        // (KWin's window stream follows the window by itself. Without its
+        // frame the window is recorded as a fixed region, so the outline
+        // stays on what is being recorded.)
+        if (uuid == m_window && recordingMode() && !(m_windowAsRegion && (m_mode == Recording || m_mode == Paused)))
             setSelection(QRectF(g), m_window);
     });
     connect(glint->windows(), &WindowList::windowGone, this, [this](const QByteArray &uuid) {
@@ -900,7 +902,10 @@ void Session::startRecording()
     setMode(Recording);
     Q_EMIT elapsedChanged();
 
-    if (attached()) {
+    // KWin's window stream always includes the title bar and borders; without
+    // them the window's contents are recorded as a region.
+    m_windowAsRegion = attached() && !m_glint->windows()->includeFrame();
+    if (attached() && !m_windowAsRegion) {
         m_recorder->startWindow(QString::fromLatin1(m_window));
     } else {
         // Record in native pixels of the sharpest monitor the region touches.

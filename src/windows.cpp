@@ -31,9 +31,11 @@ WindowList::WindowList(QObject *parent)
 
 void WindowList::track(PlasmaWindow *w)
 {
-    connect(w, &PlasmaWindow::geometryChanged, this, [this, w]() {
-        Q_EMIT geometryChanged(w->uuid(), w->geometry());
-    });
+    const auto changed = [this, w]() {
+        Q_EMIT geometryChanged(w->uuid(), area(w));
+    };
+    connect(w, &PlasmaWindow::geometryChanged, this, changed);
+    connect(w, &PlasmaWindow::clientGeometryChanged, this, changed);
     connect(w, &PlasmaWindow::unmapped, this, [this, w]() {
         Q_EMIT windowGone(w->uuid());
     });
@@ -59,9 +61,15 @@ bool WindowList::isVisible(PlasmaWindow *w) const
     return false;
 }
 
-WindowList::Window WindowList::toWindow(PlasmaWindow *w)
+QRect WindowList::area(PlasmaWindow *w) const
 {
-    return {w->uuid(), w->geometry(), w->title()};
+    const QRect client = w->clientGeometry(); // empty with an old KWin
+    return m_includeFrame || client.isEmpty() ? w->geometry() : client;
+}
+
+WindowList::Window WindowList::toWindow(PlasmaWindow *w) const
+{
+    return {w->uuid(), area(w), w->title()};
 }
 
 std::optional<WindowList::Window> WindowList::windowAt(const QPoint &pos) const
