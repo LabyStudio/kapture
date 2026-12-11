@@ -30,12 +30,12 @@ QString Config::defaultDir(const char *base, const char *sub)
     return root + QLatin1Char('/') + QLatin1String(sub);
 }
 
-QString Config::newFileName() const
+QString Config::newFileName(bool recording) const
 {
     // The pattern is a QDateTime format; quoted text stays literal.
-    QString name = QDateTime::currentDateTime().toString(fileNamePattern());
+    QString name = QDateTime::currentDateTime().toString(recording ? recordingPattern() : screenshotPattern());
     name.replace(QLatin1Char('/'), QLatin1Char('_'));
-    return name.isEmpty() ? QStringLiteral("Glint") : name;
+    return name.isEmpty() ? (recording ? QStringLiteral("Recording") : QStringLiteral("Screenshot")) : name;
 }
 
 QString Config::urlToPath(const QUrl &url) const

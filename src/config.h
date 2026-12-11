@@ -11,7 +11,9 @@ class Config : public QObject
     Q_OBJECT
     Q_PROPERTY(QString screenshotDir READ screenshotDir WRITE setScreenshotDir NOTIFY changed)
     Q_PROPERTY(QString recordingDir READ recordingDir WRITE setRecordingDir NOTIFY changed)
-    Q_PROPERTY(QString fileNamePattern READ fileNamePattern WRITE setFileNamePattern NOTIFY changed)
+    // QDateTime formats for new file names; text in 'single quotes' stays as is.
+    Q_PROPERTY(QString screenshotPattern READ screenshotPattern WRITE setScreenshotPattern NOTIFY changed)
+    Q_PROPERTY(QString recordingPattern READ recordingPattern WRITE setRecordingPattern NOTIFY changed)
     Q_PROPERTY(bool screenshotCursor READ screenshotCursor WRITE setScreenshotCursor NOTIFY changed)
     Q_PROPERTY(bool recordCursor READ recordCursor WRITE setRecordCursor NOTIFY changed)
     Q_PROPERTY(bool copyOnSave READ copyOnSave WRITE setCopyOnSave NOTIFY changed)
@@ -34,7 +36,8 @@ public:
 
     QString screenshotDir() const { return str("screenshotDir", defaultDir("Pictures", "Screenshots")); }
     QString recordingDir() const { return str("recordingDir", defaultDir("Videos", "Glint")); }
-    QString fileNamePattern() const { return str("fileNamePattern", QStringLiteral("'Glint'_yyyy-MM-dd_HH-mm-ss")); }
+    QString screenshotPattern() const { return str("screenshotPattern", QStringLiteral("'Screenshot'_yyyy-MM-dd_HH-mm-ss")); }
+    QString recordingPattern() const { return str("recordingPattern", QStringLiteral("'Recording'_yyyy-MM-dd_HH-mm-ss")); }
     bool screenshotCursor() const { return flag("screenshotCursor", false); }
     bool recordCursor() const { return flag("recordCursor", true); }
     bool copyOnSave() const { return flag("copyOnSave", true); }
@@ -51,7 +54,8 @@ public:
 
     void setScreenshotDir(const QString &v) { set("screenshotDir", v); }
     void setRecordingDir(const QString &v) { set("recordingDir", v); }
-    void setFileNamePattern(const QString &v) { set("fileNamePattern", v); }
+    void setScreenshotPattern(const QString &v) { set("screenshotPattern", v); }
+    void setRecordingPattern(const QString &v) { set("recordingPattern", v); }
     void setScreenshotCursor(bool v) { set("screenshotCursor", v); }
     void setRecordCursor(bool v) { set("recordCursor", v); }
     void setCopyOnSave(bool v) { set("copyOnSave", v); }
@@ -66,8 +70,9 @@ public:
     void setOutlineColor(const QString &v) { set("outlineColor", v); }
     void setPenWidth(int v) { set("penWidth", v); }
 
-    // A new file name (without folder) from the pattern, e.g. "Glint_2026-12-11_14-03-22".
-    Q_INVOKABLE QString newFileName() const;
+    // A new file name (without folder) from the screenshot or recording
+    // pattern, e.g. "Screenshot_2026-12-11_14-03-22".
+    Q_INVOKABLE QString newFileName(bool recording = false) const;
     // Turns a file:// URL from a QML folder dialog into a path.
     Q_INVOKABLE QString urlToPath(const QUrl &url) const;
     Q_INVOKABLE void openShortcutSettings() const;

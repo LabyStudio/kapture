@@ -393,7 +393,7 @@ void Glint::saveRecording(const QString &tempFile, QObject *context, std::functi
         return;
     }
     auto *dlg = new QFileDialog(nullptr, QStringLiteral("Save Recording"),
-                                QStringLiteral("%1/%2.%3").arg(m_config->recordingDir(), m_config->newFileName(), ext));
+                                QStringLiteral("%1/%2.%3").arg(m_config->recordingDir(), m_config->newFileName(true), ext));
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     dlg->setAcceptMode(QFileDialog::AcceptSave);
     dlg->setNameFilters({QStringLiteral("%1 file (*.%2)").arg(ext.toUpper(), ext)});

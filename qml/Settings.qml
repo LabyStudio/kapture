@@ -28,9 +28,9 @@ QQC2.ApplicationWindow {
     }
 
     readonly property var pages: [
-        { name: "General", icon: "configure", sub: "Folders and file names" },
-        { name: "Screenshots", icon: "camera-photo", sub: "Cursor, clipboard, drawing" },
-        { name: "Recording", icon: "media-record", sub: "Format, quality, sound" },
+        { name: "General", icon: "configure", sub: "Windows, colours" },
+        { name: "Screenshots", icon: "camera-photo", sub: "Saving, cursor, drawing" },
+        { name: "Recording", icon: "media-record", sub: "Saving, format, sound" },
         { name: "Shortcuts", icon: "preferences-desktop-keyboard-shortcut", sub: "Global and overlay keys" },
         { name: "About", icon: "help-about", sub: "Version and info" }
     ]
@@ -122,43 +122,7 @@ QQC2.ApplicationWindow {
 
             // General ---------------------------------------------------
             FormCard.FormCardPage {
-                PageTitle { text: "General"; sub: "Where captures go and what they are called." }
-
-                FormCard.FormHeader { title: "Folders" }
-                FormCard.FormCard {
-                    FormCard.FormFolderDelegate {
-                        label: "Screenshots"
-                        icon.name: "folder-pictures"
-                        description: "Where the save dialog starts for screenshots."
-                        currentFolder: "file://" + config.screenshotDir
-                        onAccepted: config.screenshotDir = config.urlToPath(selectedFolder)
-                    }
-                    FormCard.FormDelegateSeparator {}
-                    FormCard.FormFolderDelegate {
-                        label: "Recordings"
-                        icon.name: "folder-videos"
-                        description: "Where the save dialog starts for recordings."
-                        currentFolder: "file://" + config.recordingDir
-                        onAccepted: config.recordingDir = config.urlToPath(selectedFolder)
-                    }
-                }
-
-                FormCard.FormHeader { title: "File names" }
-                FormCard.FormCard {
-                    FormCard.FormTextFieldDelegate {
-                        id: pattern
-                        label: "Pattern"
-                        text: config.fileNamePattern
-                        onEditingFinished: config.fileNamePattern = text
-                        onTextEdited: if (text.length > 0) config.fileNamePattern = text
-                    }
-                    FormCard.FormDelegateSeparator {}
-                    FormCard.FormTextDelegate {
-                        icon.name: "document-preview"
-                        text: (config.fileNamePattern, config.newFileName())
-                        description: "Preview. yyyy MM dd HH mm ss are replaced by the date and time; text in 'single quotes' stays as it is."
-                    }
-                }
+                PageTitle { text: "General"; sub: "For screenshots and recordings alike." }
 
                 FormCard.FormHeader { title: "Windows" }
                 FormCard.FormCard {
@@ -237,6 +201,28 @@ QQC2.ApplicationWindow {
             FormCard.FormCardPage {
                 PageTitle { text: "Screenshots"; sub: "How screenshots are taken and saved." }
 
+                FormCard.FormHeader { title: "Saving" }
+                FormCard.FormCard {
+                    FormCard.FormFolderDelegate {
+                        label: "Folder"
+                        icon.name: "folder-pictures"
+                        description: "Where the save dialog starts for screenshots."
+                        currentFolder: "file://" + config.screenshotDir
+                        onAccepted: config.screenshotDir = config.urlToPath(selectedFolder)
+                    }
+                    FormCard.FormDelegateSeparator {}
+                    FormCard.FormTextFieldDelegate {
+                        label: "File name"
+                        text: config.screenshotPattern
+                        onTextEdited: if (text.length > 0) config.screenshotPattern = text
+                    }
+                    FormCard.FormTextDelegate {
+                        icon.name: "document-preview"
+                        text: (config.screenshotPattern, config.newFileName(false)) + ".png"
+                        description: "yyyy MM dd HH mm ss become the date and time; text in 'single quotes' stays as it is."
+                    }
+                }
+
                 FormCard.FormHeader { title: "Capture" }
                 FormCard.FormCard {
                     FormCard.FormSwitchDelegate {
@@ -293,6 +279,28 @@ QQC2.ApplicationWindow {
             // Recording -------------------------------------------------
             FormCard.FormCardPage {
                 PageTitle { text: "Recording"; sub: "Changes apply from the next recording." }
+
+                FormCard.FormHeader { title: "Saving" }
+                FormCard.FormCard {
+                    FormCard.FormFolderDelegate {
+                        label: "Folder"
+                        icon.name: "folder-videos"
+                        description: "Where the save dialog starts for recordings."
+                        currentFolder: "file://" + config.recordingDir
+                        onAccepted: config.recordingDir = config.urlToPath(selectedFolder)
+                    }
+                    FormCard.FormDelegateSeparator {}
+                    FormCard.FormTextFieldDelegate {
+                        label: "File name"
+                        text: config.recordingPattern
+                        onTextEdited: if (text.length > 0) config.recordingPattern = text
+                    }
+                    FormCard.FormTextDelegate {
+                        icon.name: "document-preview"
+                        text: (config.recordingPattern, config.newFileName(true)) + "." + config.format
+                        description: "yyyy MM dd HH mm ss become the date and time; text in 'single quotes' stays as it is."
+                    }
+                }
 
                 FormCard.FormHeader { title: "Format" }
                 FormCard.FormCard {
