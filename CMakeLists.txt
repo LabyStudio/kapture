@@ -49,7 +49,7 @@ qt_add_qml_module(glint
         qml/ToolButton.qml
         qml/Separator.qml
         qml/Box.qml
-        qml/OptionsBox.qml
+        qml/OptionsBox.qml qml/AudioToggle.qml
         qml/Settings.qml
 )
 

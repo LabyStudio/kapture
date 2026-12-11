@@ -16,6 +16,7 @@ Item {
     readonly property color textColor: main.palette.windowText
     // The main bar, so the overlay can anchor the options popup to it.
     readonly property Item mainBox: main
+    readonly property bool noAudio: config.format === "gif" || config.format === "webp"
     readonly property bool penOptions: frozen && (session?.tool.length ?? 0) > 0
 
     implicitWidth: row.implicitWidth
@@ -181,17 +182,26 @@ Item {
                         TextMetrics { id: timeMetrics; text: "00:00"; font: timeLabel.font }
                     }
                     Separator { baseColor: bar.textColor }
-                    // Plain buttons: the icon itself shows on/off.
-                    ToolButton {
-                        icon.name: config.systemAudio ? "audio-volume-high" : "audio-volume-muted"
-                        tip: config.systemAudio ? "System sound: on" : "System sound: off"
-                        enabled: !bar.recording && !bar.busy && config.format !== "gif" && config.format !== "webp"
+                    // Clear on/off switches for the audio sources.
+                    AudioToggle {
+                        Layout.leftMargin: 4
+                        label: "Sound"
+                        on: config.systemAudio && !bar.noAudio
+                        iconOn: "audio-speakers-symbolic"
+                        tip: bar.noAudio ? "GIF and WebP have no sound"
+                            : config.systemAudio ? "Recording system sound — click to turn off" : "Not recording system sound — click to turn on"
+                        enabled: !bar.recording && !bar.busy && !bar.noAudio
                         onClicked: config.systemAudio = !config.systemAudio
                     }
-                    ToolButton {
-                        icon.name: config.microphone ? "audio-input-microphone" : "microphone-sensitivity-muted"
-                        tip: config.microphone ? "Microphone: on" : "Microphone: off"
-                        enabled: !bar.recording && !bar.busy && config.format !== "gif" && config.format !== "webp"
+                    AudioToggle {
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 4
+                        label: "Mic"
+                        on: config.microphone && !bar.noAudio
+                        iconOn: "audio-input-microphone"
+                        tip: bar.noAudio ? "GIF and WebP have no sound"
+                            : config.microphone ? "Recording microphone — click to turn off" : "Not recording microphone — click to turn on"
+                        enabled: !bar.recording && !bar.busy && !bar.noAudio
                         onClicked: config.microphone = !config.microphone
                     }
                     ToolButton {
