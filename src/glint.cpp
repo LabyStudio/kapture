@@ -7,6 +7,7 @@
 #include <KGlobalAccel>
 #include <KNotification>
 
+#include <QTimer>
 #include <QAction>
 #include <QElapsedTimer>
 #include <QLoggingCategory>
@@ -418,7 +419,7 @@ void Glint::notifyError(const QString &message)
     n->sendEvent();
 }
 
-void Glint::openSettings()
+QQuickWindow *Glint::openSettings()
 {
     if (!m_settings) {
         QQmlComponent component(&m_engine, QStringLiteral("Glint"), QStringLiteral("Settings"));
@@ -427,10 +428,27 @@ void Glint::openSettings()
         if (!m_settings) {
             qWarning("glint: cannot load Settings.qml: %s", qPrintable(component.errorString()));
             delete obj;
-            return;
+            return nullptr;
         }
     }
+    // Current global shortcuts, read fresh: they may have changed in System Settings.
+    QVariantList shortcuts;
+    for (const char *id : {"region", "fullscreen", "activewindow", "windowundercursor", "record", "pause"}) {
+        QAction *a = m_actions.value(QLatin1String(id));
+        if (!a)
+            continue;
+        QStringList keys;
+        for (const QKeySequence &k : KGlobalAccel::self()->shortcut(a))
+            keys << k.toString(QKeySequence::NativeText);
+        shortcuts << QVariantMap{{QStringLiteral("label"), a->text()}, {QStringLiteral("keys"), keys.join(QStringLiteral(", "))}};
+    }
+    m_settings->setProperty("shortcuts", shortcuts);
+    if (qEnvironmentVariableIsSet("GLINT_SETTINGS_PAGE")) // for screenshots of each page
+        m_settings->setProperty("page", qEnvironmentVariableIntValue("GLINT_SETTINGS_PAGE"));
+    if (const QString shot = qEnvironmentVariable("GLINT_SETTINGS_SHOT"); !shot.isEmpty())
+        QTimer::singleShot(1500, m_settings, [w = m_settings, shot]() { w->grabWindow().save(shot); });
     m_settings->show();
     m_settings->raise();
     m_settings->requestActivate();
+    return m_settings;
 }

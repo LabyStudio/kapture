@@ -267,26 +267,4 @@ Item {
         QQC2.ToolTip.delay: 350
         QQC2.ToolTip.text: "Drag to move"
     }
-
-    // Options popup, anchored to the main bar: above it if there is room here,
-    // otherwise below.
-    OptionsBox {
-        id: options
-        session: root.session
-        readonly property real barRight: toolbar.x + toolbar.mainBox.x + toolbar.mainBox.width
-        visible: toolbar.visible && (root.session?.optionsOpen ?? false)
-        x: Math.max(4, Math.min(root.width - width - 4, barRight - width))
-        y: toolbar.y - height - 6 >= 0 ? toolbar.y - height - 6 : toolbar.y + toolbar.height + 6
-
-        function report() {
-            if (!root.session || !toolbar.visible)
-                return;
-            root.session.popupRect = visible ? Qt.rect(x + root.screenRect.x, y + root.screenRect.y, width, height) : Qt.rect(0, 0, 0, 0);
-        }
-        onVisibleChanged: report()
-        onXChanged: report()
-        onYChanged: report()
-        onWidthChanged: report()
-        onHeightChanged: report()
-    }
 }

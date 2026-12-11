@@ -44,9 +44,10 @@ class Session : public QObject
     Q_PROPERTY(QPointF textPos READ textPos NOTIFY textEditingChanged)
     Q_PROPERTY(QString elapsed READ elapsed NOTIFY elapsedChanged)
     Q_PROPERTY(QString sizeText READ sizeText NOTIFY selectionChanged)
-    Q_PROPERTY(bool optionsOpen READ optionsOpen WRITE setOptionsOpen NOTIFY optionsOpenChanged)
+    // True while the Settings window is open over a frozen screenshot: the
+    // overlay steps aside and comes back unchanged when the window closes.
+    Q_PROPERTY(bool suspended READ suspended NOTIFY suspendedChanged)
     // Global rect of the options popup (reported by the overlay showing it).
-    Q_PROPERTY(QRectF popupRect READ popupRect WRITE setPopupRect NOTIFY popupRectChanged)
     // The knob to move a region while recording (inside is click-through).
     Q_PROPERTY(QRectF gripRect READ gripRect NOTIFY toolbarChanged)
     // The monitor holding most of the selection (size label, knob, controls).
@@ -94,10 +95,8 @@ public:
     QPointF textPos() const { return m_textPos; }
     QString elapsed() const;
     QString sizeText() const;
-    bool optionsOpen() const { return m_optionsOpen; }
-    void setOptionsOpen(bool open);
-    QRectF popupRect() const { return m_popupRect; }
-    void setPopupRect(const QRectF &r);
+    bool suspended() const { return m_suspended; }
+    void setSuspended(bool suspended);
     QRectF gripRect() const { return m_gripRect; }
     QRectF mainScreen() const;
 
@@ -128,7 +127,6 @@ public:
     Q_INVOKABLE void toggleRecording(); // start or stop
     Q_INVOKABLE void togglePause();
     Q_INVOKABLE void openSettings();
-    Q_INVOKABLE void toggleOptions() { setOptionsOpen(!m_optionsOpen); }
     Q_INVOKABLE QString shortcutText(const QString &action) const;
     void testSelect(const QRectF &r);
     void testPick(const QPointF &p);
@@ -144,8 +142,7 @@ Q_SIGNALS:
     void cursorShapeChanged();
     void textEditingChanged();
     void elapsedChanged();
-    void optionsOpenChanged();
-    void popupRectChanged();
+    void suspendedChanged();
     void finished();
 
 private:
@@ -182,8 +179,7 @@ private:
     QRectF m_toolbarRect;
     bool m_toolbarInside = false;
     QRectF m_gripRect;
-    bool m_optionsOpen = false;
-    QRectF m_popupRect;
+    bool m_suspended = false;
 
     QString m_tool;
     QList<Shape> m_shapes;

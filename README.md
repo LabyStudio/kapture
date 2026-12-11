@@ -13,7 +13,8 @@ Press the screenshot key: every monitor freezes in about 50 ms and you get a cro
   the recording. While a drawing tool is active, its colours and thickness sit in a box beside it.
 - **Esc** or **Enter** copies the selection to the clipboard and closes at once.
   **Ctrl+S** opens the save dialog (in the screenshot folder), **Ctrl+Q** closes without copying,
-  double-click copies too. ⚙ opens a small options popup (cursor, copy when saving, Settings…).
+  double-click copies too. ⚙ opens Settings; the frozen screenshot steps aside
+  while the window is open and comes back unchanged when you close it.
 - Drawing: pen (P), arrow (A), rectangle (R), text (T), pixelate (X), with colour and thickness;
   undo/redo with Ctrl+Z / Ctrl+Shift+Z. Hover a button to see its shortcut.
 
@@ -43,7 +44,8 @@ resized by its handles and moved by the round knob beside it; a window selection
 | Meta+Shift+P | Pause/resume recording |
 
 Change them in System Settings → Keyboard → Shortcuts → Glint. Settings: `glint --settings`
-(or ⚙ → Settings…), stored in `~/.config/glint/glint.conf`.
+or ⚙ in the toolbar. One window with pages for General, Screenshots, Recording, Shortcuts and
+About; every change applies at once and is stored in `~/.config/glint/glint.conf`.
 
 ## Build & install
 

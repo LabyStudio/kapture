@@ -113,8 +113,7 @@ void Overlay::start(Session *session, const QImage &image, const QElapsedTimer &
     connect(session, &Session::toolbarChanged, this, &Overlay::updateInput);
     connect(session, &Session::selectionChanged, this, &Overlay::updateInput);
     connect(session, &Session::draggingChanged, this, &Overlay::updateInput);
-    connect(session, &Session::optionsOpenChanged, this, &Overlay::updateInput);
-    connect(session, &Session::popupRectChanged, this, &Overlay::updateInput);
+    connect(session, &Session::suspendedChanged, this, &Overlay::updateInput);
     updateInput();
 }
 
@@ -138,6 +137,10 @@ void Overlay::updateInput()
     auto *ls = LayerShellQt::Window::get(this);
     const QRectF screen = screenRect();
 
+    if (m_session->suspended()) {
+        hide();
+        return;
+    }
     if (m_session->frozen()) {
         if (!m_keyboard) {
             ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityExclusive);
@@ -167,8 +170,6 @@ void Overlay::updateInput()
     QRegion input;
     if (hasBar)
         input += bar.translated(-screen.topLeft()).toAlignedRect();
-    if (m_session->optionsOpen() && screen.intersects(m_session->popupRect()))
-        input += m_session->popupRect().translated(-screen.topLeft()).toAlignedRect();
     if (screen.intersects(m_session->gripRect()))
         input += m_session->gripRect().translated(-screen.topLeft()).toAlignedRect();
     if (m_session->adjustable()) {

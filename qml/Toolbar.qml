@@ -127,9 +127,8 @@ Item {
                     spacing: 0
 
                     ToolButton {
-                        icon.name: "configure"; tip: "Options"
-                        checkable: true; checked: bar.session?.optionsOpen ?? false
-                        onClicked: bar.session.optionsOpen = !bar.session.optionsOpen
+                        icon.name: "configure"; tip: "Settings"
+                        onClicked: bar.session.openSettings()
                     }
                     ToolButton {
                         icon.name: "media-record"; tip: "Record this area"; keys: "Ctrl+R"
@@ -206,9 +205,8 @@ Item {
                     }
                     ToolButton {
                         icon.name: "configure"
-                        tip: "Format, frame rate, cursor (" + config.format.toUpperCase() + ", " + config.fps + " fps)"
-                        checkable: true; checked: bar.session?.optionsOpen ?? false
-                        onClicked: bar.session.optionsOpen = !bar.session.optionsOpen
+                        tip: "Settings (" + config.format.toUpperCase() + ", " + config.fps + " fps)"
+                        onClicked: bar.session.openSettings()
                     }
                     Separator { baseColor: bar.textColor }
                     ToolButton {

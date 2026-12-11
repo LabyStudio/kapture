@@ -5,6 +5,7 @@
 #include "windows.h"
 
 #include <QCursor>
+#include <QQuickWindow>
 #include <QGuiApplication>
 #include <QPainter>
 #include <QRegion>
@@ -309,20 +310,12 @@ void Session::updateToolbar()
     }
 }
 
-void Session::setOptionsOpen(bool open)
+void Session::setSuspended(bool suspended)
 {
-    if (m_optionsOpen == open)
+    if (m_suspended == suspended)
         return;
-    m_optionsOpen = open;
-    Q_EMIT optionsOpenChanged();
-}
-
-void Session::setPopupRect(const QRectF &r)
-{
-    if (m_popupRect == r)
-        return;
-    m_popupRect = r;
-    Q_EMIT popupRectChanged();
+    m_suspended = suspended;
+    Q_EMIT suspendedChanged();
 }
 
 void Session::pressMove(const QPointF &pos)
@@ -373,7 +366,6 @@ QString Session::sizeText() const
 void Session::press(const QPointF &pos, int button, int modifiers)
 {
     Q_UNUSED(modifiers)
-    setOptionsOpen(false);
     if (button == Qt::RightButton) {
         if (m_mode == Editing && m_gesture == None) {
             // Back to picking; keeps the overlay open for a new selection.
@@ -547,10 +539,7 @@ bool Session::key(int key, int modifiers)
     const bool ctrl = modifiers & Qt::ControlModifier;
     const bool shift = modifiers & Qt::ShiftModifier;
     if (key == Qt::Key_Escape) {
-        if (m_optionsOpen)
-            setOptionsOpen(false);
-        else
-            escape();
+        escape();
         return true;
     }
     if (!frozen())
@@ -800,11 +789,16 @@ void Session::cancelText()
 
 void Session::openSettings()
 {
-    // The frozen overlay covers every window, so it has to go first.
-    setOptionsOpen(false);
-    if (frozen())
-        cancel();
-    m_glint->openSettings();
+    QQuickWindow *settings = m_glint->openSettings();
+    if (!settings || !frozen())
+        return; // while recording the overlay clicks through: nothing in the way
+    // The frozen overlay covers every window: step aside while Settings is
+    // open and come back with the same picture and selection afterwards.
+    setSuspended(true);
+    connect(settings, &QWindow::visibleChanged, this, [this](bool visible) {
+        if (!visible)
+            setSuspended(false);
+    }, Qt::SingleShotConnection);
 }
 
 QString Session::shortcutText(const QString &action) const
@@ -833,7 +827,6 @@ void Session::record()
     if (!hasSelection() || recordingMode())
         return;
     cancelText();
-    setOptionsOpen(false);
     m_tool.clear();
     Q_EMIT toolChanged();
     // Annotations belong to the screenshot; a recording shows the live desktop.
