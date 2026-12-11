@@ -1,18 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Glint: a Breeze-style monitor showing what Glint does: the screen dimmed,
+       one bright selected region with handles, and a glint on its corner. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3daee9"/>
-      <stop offset="1" stop-color="#1d6fa5"/>
+    <linearGradient id="body" x1="0" y1="40" x2="0" y2="4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2a2c2f"/>
+      <stop offset="1" stop-color="#424649"/>
     </linearGradient>
+    <linearGradient id="stand" x1="0" y1="44" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#c6cdd1"/>
+      <stop offset="1" stop-color="#e0e5e7"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="45" y1="7" x2="3" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4ce0c6"/>
+      <stop offset="0.5" stop-color="#3daee9"/>
+      <stop offset="1" stop-color="#5b4fd8"/>
+    </linearGradient>
+    <clipPath id="screenClip">
+      <rect x="3" y="7" width="42" height="30"/>
+    </clipPath>
+    <mask id="dim">
+      <rect x="0" y="0" width="48" height="48" fill="#fff"/>
+      <rect x="11" y="13" width="22" height="16" fill="#000"/>
+    </mask>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="12" fill="url(#bg)"/>
-  <!-- selection corners -->
-  <g fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round">
-    <path d="M14 24V14h10"/>
-    <path d="M40 14h10v10"/>
-    <path d="M50 40v10H40"/>
-    <path d="M24 50H14V40"/>
+
+  <!-- monitor -->
+  <rect x="18" y="40" width="12" height="4" fill="url(#stand)"/>
+  <rect x="13" y="44" width="22" height="2" fill="#99a1a7"/>
+  <rect x="0" y="4" width="48" height="36" rx="1.5" fill="url(#body)"/>
+
+  <!-- screen with Breeze-like facets -->
+  <g clip-path="url(#screenClip)">
+    <rect x="3" y="7" width="42" height="30" fill="url(#screen)"/>
+    <path d="M3 37 L26 21 L45 37 Z" fill="#000" opacity="0.18"/>
+    <path d="M45 7 L24 22 L45 30 Z" fill="#fff" opacity="0.10"/>
+    <!-- everything outside the selection is dimmed, as in the overlay -->
+    <rect x="3" y="7" width="42" height="30" fill="#000" opacity="0.45" mask="url(#dim)"/>
   </g>
-  <!-- glint -->
-  <path d="M32 20c1.2 6.4 5.6 10.8 12 12-6.4 1.2-10.8 5.6-12 12-1.2-6.4-5.6-10.8-12-12 6.4-1.2 10.8-5.6 12-12z" fill="#ffffff"/>
+
+  <!-- the selection: outline and handles -->
+  <rect x="11" y="13" width="22" height="16" fill="none" stroke="#fff" stroke-width="1"/>
+  <g fill="#3daee9" stroke="#fff" stroke-width="0.8">
+    <circle cx="11" cy="13" r="1.5"/>
+    <circle cx="11" cy="29" r="1.5"/>
+    <circle cx="33" cy="29" r="1.5"/>
+  </g>
+
+  <!-- the glint, on the selection's top-right corner -->
+  <circle cx="33" cy="13" r="4.5" fill="#fff" opacity="0.25"/>
+  <path d="M33 6.5 C33.6 10.6 34.4 11.9 39.5 13 C34.4 14.1 33.6 15.4 33 19.5 C32.4 15.4 31.6 14.1 26.5 13 C31.6 11.9 32.4 10.6 33 6.5 Z" fill="#fff"/>
 </svg>
