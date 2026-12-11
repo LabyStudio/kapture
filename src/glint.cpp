@@ -7,6 +7,7 @@
 #include <KGlobalAccel>
 #include <KNotification>
 
+#include <QMouseEvent>
 #include <QTimer>
 #include <QAction>
 #include <QElapsedTimer>
@@ -231,6 +232,24 @@ void Glint::TestPick(int x, int y)
 {
     if (m_session)
         m_session->testPick(QPointF(x, y));
+}
+
+// Sends a real (synthetic) mouse click through the overlay window, so it takes
+// the same path through the QML items as a click with the mouse.
+void Glint::TestClick(int x, int y)
+{
+    for (auto it = m_overlays.cbegin(); it != m_overlays.cend(); ++it) {
+        if (!it.key()->geometry().contains(x, y))
+            continue;
+        QQuickWindow *w = it.value();
+        const QPointF local = QPointF(x, y) - it.key()->geometry().topLeft();
+        const QPointF global(x, y);
+        QMouseEvent press(QEvent::MouseButtonPress, local, global, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(w, &press);
+        QMouseEvent release(QEvent::MouseButtonRelease, local, global, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(w, &release);
+        return;
+    }
 }
 
 void Glint::TestInput(const QString &kind, int x, int y)

@@ -22,6 +22,13 @@ Item {
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
 
+    // The gap between the boxes belongs to the toolbar too: a click there
+    // must not reach the screen below.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+    }
+
     Row {
         id: row
         spacing: 14

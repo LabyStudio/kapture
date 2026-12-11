@@ -58,6 +58,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE void TestAction(const QString &action);
     Q_SCRIPTABLE void TestPick(int x, int y);
     // kind: press, move, release, key (x = Qt key code, y = modifiers)
+    Q_SCRIPTABLE void TestClick(int x, int y);
     Q_SCRIPTABLE void TestInput(const QString &kind, int x, int y);
     Q_SCRIPTABLE void TestTool(const QString &tool);
     Q_SCRIPTABLE void TestSaveTo(const QString &path);
