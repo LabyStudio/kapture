@@ -1,0 +1,14 @@
+[Global]
+IconName=de.labystudio.glint
+Name=Glint
+Comment=Glint
+
+[Event/saved]
+Name=Saved
+Comment=A screenshot or recording was saved
+Action=Popup
+
+[Event/error]
+Name=Error
+Comment=Something went wrong
+Action=Popup

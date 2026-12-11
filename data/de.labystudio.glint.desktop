@@ -1,0 +1,33 @@
+[Desktop Entry]
+Type=Application
+Name=Glint
+GenericName=Screenshot and Screen Recording
+Comment=Capture a region, window or screen, annotate it, or record it
+Exec=/usr/bin/glint
+Icon=de.labystudio.glint
+Categories=Utility;Graphics;Qt;KDE;
+Keywords=screenshot;screen;capture;record;recording;video;gif;snip;
+StartupNotify=false
+Actions=Region;FullScreen;ActiveWindow;Record;Settings;
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
+X-KDE-Wayland-Interfaces=org_kde_plasma_window_management,zkde_screencast_unstable_v1
+
+[Desktop Action Region]
+Name=Capture Region or Window
+Exec=/usr/bin/glint --region
+
+[Desktop Action FullScreen]
+Name=Capture Screen
+Exec=/usr/bin/glint --fullscreen
+
+[Desktop Action ActiveWindow]
+Name=Capture Active Window
+Exec=/usr/bin/glint --active-window
+
+[Desktop Action Record]
+Name=Record Region or Window
+Exec=/usr/bin/glint --record
+
+[Desktop Action Settings]
+Name=Settings
+Exec=/usr/bin/glint --settings

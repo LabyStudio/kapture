@@ -1,0 +1,72 @@
+#include "glint.h"
+
+#include <QApplication>
+#include <QCommandLineParser>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#include <QTimer>
+
+// `glint` with no arguments captures a region (that is what the launcher does).
+// The first instance stays resident; later ones forward their request to it
+// over D-Bus and exit right away.
+int main(int argc, char **argv)
+{
+    QApplication::setApplicationName(QStringLiteral("glint"));
+    QApplication::setApplicationDisplayName(QStringLiteral("Glint"));
+    QApplication::setApplicationVersion(QStringLiteral(GLINT_VERSION));
+    QApplication::setDesktopFileName(QStringLiteral("de.labystudio.glint"));
+    QApplication app(argc, argv);
+    QApplication::setQuitOnLastWindowClosed(false);
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription(QStringLiteral("Screenshots and screen recordings for KDE Plasma"));
+    parser.addHelpOption();
+    parser.addVersionOption();
+    const QList<std::pair<QString, QString>> modes{
+        {QStringLiteral("region"), QStringLiteral("Select a region or window (default)")},
+        {QStringLiteral("fullscreen"), QStringLiteral("Select the screen under the cursor")},
+        {QStringLiteral("active-window"), QStringLiteral("Select the active window")},
+        {QStringLiteral("window-under-cursor"), QStringLiteral("Select the window under the cursor")},
+        {QStringLiteral("record"), QStringLiteral("Start or stop a recording")},
+        {QStringLiteral("settings"), QStringLiteral("Open the settings")},
+        {QStringLiteral("daemon"), QStringLiteral("Only start in the background")},
+        {QStringLiteral("quit"), QStringLiteral("Stop the running instance")},
+    };
+    for (const auto &[name, help] : modes)
+        parser.addOption(QCommandLineOption(name, help));
+    parser.process(app);
+
+    QString method = QStringLiteral("Region");
+    if (parser.isSet(QStringLiteral("fullscreen")))
+        method = QStringLiteral("FullScreen");
+    else if (parser.isSet(QStringLiteral("active-window")))
+        method = QStringLiteral("ActiveWindow");
+    else if (parser.isSet(QStringLiteral("window-under-cursor")))
+        method = QStringLiteral("WindowUnderCursor");
+    else if (parser.isSet(QStringLiteral("record")))
+        method = QStringLiteral("ToggleRecording");
+    else if (parser.isSet(QStringLiteral("settings")))
+        method = QStringLiteral("Settings");
+    else if (parser.isSet(QStringLiteral("quit")))
+        method = QStringLiteral("Quit");
+    else if (parser.isSet(QStringLiteral("daemon")))
+        method.clear();
+
+    auto bus = QDBusConnection::sessionBus();
+    const QString service = QStringLiteral("de.labystudio.glint");
+    if (!bus.registerService(service)) {
+        if (!method.isEmpty()) {
+            bus.call(QDBusMessage::createMethodCall(service, QStringLiteral("/"), service, method), QDBus::Block, 2000);
+        }
+        return 0;
+    }
+    if (method == QLatin1String("Quit"))
+        return 0;
+
+    Glint glint;
+    bus.registerObject(QStringLiteral("/"), &glint, QDBusConnection::ExportScriptableSlots);
+    if (!method.isEmpty())
+        QTimer::singleShot(0, &glint, [&glint, method]() { QMetaObject::invokeMethod(&glint, method.toLatin1().constData()); });
+    return app.exec();
+}
