@@ -16,6 +16,7 @@ Item {
     readonly property color textColor: main.palette.windowText
     // The main bar, so the overlay can anchor the options popup to it.
     readonly property Item mainBox: main
+    readonly property bool penOptions: frozen && (session?.tool.length ?? 0) > 0
 
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
@@ -24,12 +25,53 @@ Item {
         id: row
         spacing: 14
 
-        // Pen options: colour and thickness.
+        // Editing: tools, undo/redo and, while a tool is active, its colour
+        // and thickness. Its own box, beside the main bar.
         Box {
-            visible: bar.frozen && (bar.session?.tool.length ?? 0) > 0
+            visible: bar.frozen
             anchors.verticalCenter: parent.verticalCenter
             contentItem: RowLayout {
-                spacing: 4
+                spacing: 0
+                ToolButton {
+                    icon.name: "draw-freehand"; tip: "Pen"; keys: "P"
+                    checkable: true; checked: bar.session?.tool === "pen"
+                    onClicked: bar.session.tool = "pen"
+                }
+                ToolButton {
+                    icon.name: "draw-arrow"; tip: "Arrow"; keys: "A"
+                    checkable: true; checked: bar.session?.tool === "arrow"
+                    onClicked: bar.session.tool = "arrow"
+                }
+                ToolButton {
+                    icon.name: "draw-rectangle"; tip: "Rectangle"; keys: "R"
+                    checkable: true; checked: bar.session?.tool === "rect"
+                    onClicked: bar.session.tool = "rect"
+                }
+                ToolButton {
+                    icon.name: "draw-text"; tip: "Text"; keys: "T"
+                    checkable: true; checked: bar.session?.tool === "text"
+                    onClicked: bar.session.tool = "text"
+                }
+                ToolButton {
+                    icon.name: "blurfx"; tip: "Pixelate (hide private details)"; keys: "X"
+                    checkable: true; checked: bar.session?.tool === "pixelate"
+                    onClicked: bar.session.tool = "pixelate"
+                }
+                Separator { baseColor: bar.textColor }
+                ToolButton {
+                    icon.name: "edit-undo"; tip: "Undo"; keys: "Ctrl+Z"
+                    enabled: bar.session?.canUndo ?? false
+                    onClicked: bar.session.undo()
+                }
+                ToolButton {
+                    icon.name: "edit-redo"; tip: "Redo"; keys: "Ctrl+Shift+Z"
+                    enabled: bar.session?.canRedo ?? false
+                    onClicked: bar.session.redo()
+                }
+                Separator { baseColor: bar.textColor; visible: bar.penOptions }
+                RowLayout {
+                    visible: bar.penOptions
+                    spacing: 4
                 Repeater {
                     model: ["#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#0a84ff", "#af52de", "#ffffff", "#000000"]
                     delegate: Rectangle {
@@ -65,6 +107,7 @@ Item {
                         }
                     }
                 }
+                }
             }
         }
 
@@ -82,42 +125,6 @@ Item {
                     visible: bar.frozen
                     spacing: 0
 
-                    ToolButton {
-                        icon.name: "draw-freehand"; tip: "Pen"; keys: "P"
-                        checkable: true; checked: bar.session?.tool === "pen"
-                        onClicked: bar.session.tool = "pen"
-                    }
-                    ToolButton {
-                        icon.name: "draw-arrow"; tip: "Arrow"; keys: "A"
-                        checkable: true; checked: bar.session?.tool === "arrow"
-                        onClicked: bar.session.tool = "arrow"
-                    }
-                    ToolButton {
-                        icon.name: "draw-rectangle"; tip: "Rectangle"; keys: "R"
-                        checkable: true; checked: bar.session?.tool === "rect"
-                        onClicked: bar.session.tool = "rect"
-                    }
-                    ToolButton {
-                        icon.name: "draw-text"; tip: "Text"; keys: "T"
-                        checkable: true; checked: bar.session?.tool === "text"
-                        onClicked: bar.session.tool = "text"
-                    }
-                    ToolButton {
-                        icon.name: "blurfx"; tip: "Pixelate (hide private details)"; keys: "X"
-                        checkable: true; checked: bar.session?.tool === "pixelate"
-                        onClicked: bar.session.tool = "pixelate"
-                    }
-                    ToolButton {
-                        icon.name: "edit-undo"; tip: "Undo"; keys: "Ctrl+Z"
-                        enabled: bar.session?.canUndo ?? false
-                        onClicked: bar.session.undo()
-                    }
-                    ToolButton {
-                        icon.name: "edit-redo"; tip: "Redo"; keys: "Ctrl+Shift+Z"
-                        enabled: bar.session?.canRedo ?? false
-                        onClicked: bar.session.redo()
-                    }
-                    Separator { baseColor: bar.textColor }
                     ToolButton {
                         icon.name: "configure"; tip: "Options"
                         checkable: true; checked: bar.session?.optionsOpen ?? false
