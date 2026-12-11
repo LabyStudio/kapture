@@ -192,7 +192,7 @@ Item {
         Box {
             id: optBox
             height: bar.boxHeight
-            visible: !bar.frozen
+            visible: !bar.frozen && !bar.recording // only while setting up a take
             anchors.verticalCenter: parent.verticalCenter
             contentItem: RowLayout {
                 spacing: 4
@@ -226,6 +226,12 @@ Item {
                     iconOn: "audio-input-microphone"
                     enabled: !bar.recording && !bar.busy && !bar.noAudio
                     onClicked: config.microphone = !config.microphone
+                }
+                Separator { baseColor: bar.textColor }
+                ToolButton {
+                    icon.name: "configure"
+                    tip: "Settings"
+                    onClicked: bar.session.openSettings()
                 }
             }
         }
@@ -311,12 +317,6 @@ Item {
                     visible: !bar.frozen
                     spacing: 0
 
-                    ToolButton {
-                        icon.name: "configure"
-                        tip: "Settings (" + config.format.toUpperCase() + ", " + config.fps + " fps)"
-                        onClicked: bar.session.openSettings()
-                    }
-                    Separator { baseColor: bar.textColor }
                     ToolButton {
                         icon.name: "dialog-close"
                         tip: bar.recording ? "Stop, save and close" : "Close"

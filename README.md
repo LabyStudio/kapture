@@ -26,8 +26,8 @@ resized by its handles and moved by the round knob beside it; a window selection
 The outline and handles use the system accent colour; Settings → General → Appearance picks another.
 
 - Start/stop: **Meta+Shift+R** (or Meta+R), pause/resume: **Meta+Shift+P**, also in fullscreen games.
-- The recording bar has three boxes: format (MP4 / WebM / GIF / WebP), frame rate, system sound and
-  microphone; start/stop, pause and the time; settings and close.
+- The recording bar has three boxes: format (MP4 / WebM / GIF / WebP), frame rate, system sound,
+  microphone and settings (hidden while recording); start/stop, pause and the time; close.
 - The microphone is the system default input unless another one is chosen in Settings → Recording;
   Glint then moves its own input stream to that device (WirePlumber `target.object`), so the
   system default is left alone.
