@@ -40,7 +40,7 @@ class Overlay : public QQuickWindow
 {
     Q_OBJECT
     QML_NAMED_ELEMENT(OverlayWindow)
-    QML_UNCREATABLE("created by Glint")
+    QML_UNCREATABLE("created by Kapture")
     Q_PROPERTY(Session *session READ session NOTIFY sessionChanged)
     Q_PROPERTY(QImage image READ image NOTIFY sessionChanged)
     // This monitor in global logical coordinates.

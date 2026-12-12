@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 
-// The rounded panel all of Glint's floating controls sit in.
+// The rounded panel all of Kapture's floating controls sit in.
 QQC2.Control {
     id: box
     padding: 4

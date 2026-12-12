@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Glint
-Comment=Keeps Glint ready for the screenshot keys
-Exec=/usr/bin/glint --daemon
-Icon=de.labystudio.glint
-NoDisplay=true
-X-KDE-autostart-phase=2
-X-GNOME-Autostart-enabled=true

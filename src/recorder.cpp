@@ -94,7 +94,7 @@ void Recorder::begin(ScreencastStream *stream, const QString &error)
         // Temp file in the destination folder, so saving is a rename.
         const QString dir = m_config->recordingDir();
         QDir().mkpath(dir);
-        m_temp = QStringLiteral("%1/.glint-recording-%2.%3")
+        m_temp = QStringLiteral("%1/.kapture-recording-%2.%3")
                      .arg(dir)
                      .arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0'))
                      .arg(m_record->extension());
@@ -112,7 +112,7 @@ void Recorder::begin(ScreencastStream *stream, const QString &error)
                 return;
             m_done = true;
             const QFileInfo fi(m_temp);
-            qInfo("glint: recording finalized %lld ms after stop (%lld bytes)", m_stopTimer.elapsed(), fi.size());
+            qInfo("kapture: recording finalized %lld ms after stop (%lld bytes)", m_stopTimer.elapsed(), fi.size());
             if (fi.exists() && fi.size() > 0) {
                 Q_EMIT finished(m_temp);
             } else {
@@ -131,7 +131,7 @@ void Recorder::begin(ScreencastStream *stream, const QString &error)
             connect(timer, &QTimer::timeout, this, [timer, tries, mic]() {
                 if (AudioDevices::moveOwnMicrophone(mic) || ++*tries > 40) {
                     if (*tries > 40)
-                        qWarning("glint: could not move the microphone stream to %s", qPrintable(mic));
+                        qWarning("kapture: could not move the microphone stream to %s", qPrintable(mic));
                     timer->deleteLater();
                 }
             });

@@ -49,7 +49,7 @@ Screencast::~Screencast()
 ScreencastStream *Screencast::streamRegion(const QRect &region, qreal scale, Pointer pointer, QObject *parent, QString *error)
 {
     if (!isActive()) {
-        *error = QStringLiteral("KWin's screencast interface is not available. Is Glint's desktop file installed?");
+        *error = QStringLiteral("KWin's screencast interface is not available. Is Kapture's desktop file installed?");
         return nullptr;
     }
     if (QtWayland::zkde_screencast_unstable_v1::version() < 3) {
@@ -63,7 +63,7 @@ ScreencastStream *Screencast::streamRegion(const QRect &region, qreal scale, Poi
 ScreencastStream *Screencast::streamWindow(const QString &uuid, Pointer pointer, QObject *parent, QString *error)
 {
     if (!isActive()) {
-        *error = QStringLiteral("KWin's screencast interface is not available. Is Glint's desktop file installed?");
+        *error = QStringLiteral("KWin's screencast interface is not available. Is Kapture's desktop file installed?");
         return nullptr;
     }
     return new ScreencastStream(stream_window(uuid, pointer), parent);

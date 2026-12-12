@@ -1,12 +1,13 @@
-# Builds Glint from this checkout.
-pkgname=glint
+# Builds Kapture from this checkout.
+pkgname=kapture
 pkgver=0.1.0
-pkgrel=34
+pkgrel=1
 pkgdesc="Fast screenshots and screen recordings for KDE Plasma (Wayland)"
 arch=('x86_64')
 license=('MIT')
 depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'kwin' 'kglobalaccel' 'knotifications' 'kirigami' 'kirigami-addons'
          'qqc2-desktop-style' 'layer-shell-qt' 'kwayland' 'kpipewire')
+conflicts=('glint')
 makedepends=('cmake' 'extra-cmake-modules' 'ninja' 'plasma-wayland-protocols')
 
 build() {

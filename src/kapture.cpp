@@ -1,4 +1,4 @@
-#include "glint.h"
+#include "kapture.h"
 #include "audiodevices.h"
 #include "config.h"
 #include "overlay.h"
@@ -32,11 +32,11 @@
 #include <QThreadPool>
 #include <QUrl>
 
-Q_LOGGING_CATEGORY(lcGlint, "glint", QtInfoMsg)
+Q_LOGGING_CATEGORY(lcKapture, "kapture", QtInfoMsg)
 
 namespace
 {
-const QString kScriptName = QStringLiteral("glint-exclude-from-capture");
+const QString kScriptName = QStringLiteral("kapture-exclude-from-capture");
 
 bool writeImage(const QImage &image, const QString &path)
 {
@@ -59,7 +59,7 @@ QDBusMessage kwinScripting(const QString &method)
 }
 }
 
-Glint::Glint(QObject *parent)
+Kapture::Kapture(QObject *parent)
     : QObject(parent)
     , m_config(new Config(this))
     , m_windows(new WindowList(this))
@@ -81,8 +81,8 @@ Glint::Glint(QObject *parent)
 
     for (QScreen *s : QGuiApplication::screens())
         addScreen(s);
-    connect(qApp, &QGuiApplication::screenAdded, this, &Glint::addScreen);
-    connect(qApp, &QGuiApplication::screenRemoved, this, &Glint::removeScreen);
+    connect(qApp, &QGuiApplication::screenAdded, this, &Kapture::addScreen);
+    connect(qApp, &QGuiApplication::screenRemoved, this, &Kapture::removeScreen);
 
     m_screencast = new Screencast();
     m_screencast->setParent(this);
@@ -91,7 +91,7 @@ Glint::Glint(QObject *parent)
     loadCaptureExclusion();
 }
 
-Glint::~Glint()
+Kapture::~Kapture()
 {
     QDBusMessage unload = kwinScripting(QStringLiteral("unloadScript"));
     unload << kScriptName;
@@ -101,32 +101,32 @@ Glint::~Glint()
     qDeleteAll(m_overlays);
 }
 
-Screencast *Glint::screencast()
+Screencast *Kapture::screencast()
 {
     return m_screencast;
 }
 
-void Glint::addScreen(QScreen *screen)
+void Kapture::addScreen(QScreen *screen)
 {
     if (!m_overlays.contains(screen))
         m_overlays.insert(screen, new Overlay(screen, &m_engine));
 }
 
-void Glint::removeScreen(QScreen *screen)
+void Kapture::removeScreen(QScreen *screen)
 {
     delete m_overlays.take(screen);
 }
 
-// Glint's own windows (the overlays) must never end up in a recording, also
+// Kapture's own windows (the overlays) must never end up in a recording, also
 // when the toolbar has to sit inside the recorded area. KWin can leave
 // windows out of captures; a tiny KWin script sets that flag on every window
 // of this process. It only reacts to windows being added.
-void Glint::loadCaptureExclusion()
+void Kapture::loadCaptureExclusion()
 {
-    if (qEnvironmentVariableIntValue("GLINT_NO_CAPTURE_EXCLUSION") == 1)
+    if (qEnvironmentVariableIntValue("KAPTURE_NO_CAPTURE_EXCLUSION") == 1)
         return;
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    m_kwinScript = dir + QStringLiteral("/glint-exclude.js");
+    m_kwinScript = dir + QStringLiteral("/kapture-exclude.js");
     QFile f(m_kwinScript);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
         return;
@@ -148,7 +148,7 @@ void Glint::loadCaptureExclusion()
     const QDBusMessage reply = bus.call(load, QDBus::Block, 1000);
     const int id = reply.arguments().value(0).toInt();
     if (reply.type() != QDBusMessage::ReplyMessage || id < 0) {
-        qWarning("glint: could not load the KWin script that hides the overlay from recordings");
+        qWarning("kapture: could not load the KWin script that hides the overlay from recordings");
         return;
     }
     bus.call(QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting/Script%1").arg(id),
@@ -158,30 +158,30 @@ void Glint::loadCaptureExclusion()
 
 // ---------------------------------------------------------------- shortcuts
 
-void Glint::setupShortcuts()
+void Kapture::setupShortcuts()
 {
-    auto add = [this](const char *id, const QString &text, const QList<QKeySequence> &keys, void (Glint::*slot)()) {
+    auto add = [this](const char *id, const QString &text, const QList<QKeySequence> &keys, void (Kapture::*slot)()) {
         auto *a = new QAction(text, this);
         a->setObjectName(QLatin1String(id));
-        a->setProperty("componentName", QStringLiteral("glint"));
-        a->setProperty("componentDisplayName", QStringLiteral("Glint"));
+        a->setProperty("componentName", QStringLiteral("kapture"));
+        a->setProperty("componentDisplayName", QStringLiteral("Kapture"));
         KGlobalAccel::self()->setDefaultShortcut(a, keys);
         KGlobalAccel::self()->setShortcut(a, keys); // keeps the user's own choice if there is one
         connect(a, &QAction::triggered, this, slot);
         m_actions.insert(QLatin1String(id), a);
     };
     add("region", QStringLiteral("Capture a region or window"), {Qt::Key_Print, Qt::META | Qt::SHIFT | Qt::Key_S, Qt::META | Qt::SHIFT | Qt::Key_Print},
-        &Glint::Region);
-    add("fullscreen", QStringLiteral("Capture the screen under the cursor"), {Qt::SHIFT | Qt::Key_Print}, &Glint::FullScreen);
-    add("activewindow", QStringLiteral("Capture the active window"), {Qt::META | Qt::Key_Print}, &Glint::ActiveWindow);
+        &Kapture::Region);
+    add("fullscreen", QStringLiteral("Capture the screen under the cursor"), {Qt::SHIFT | Qt::Key_Print}, &Kapture::FullScreen);
+    add("activewindow", QStringLiteral("Capture the active window"), {Qt::META | Qt::Key_Print}, &Kapture::ActiveWindow);
     add("windowundercursor", QStringLiteral("Capture the window under the cursor"), {Qt::META | Qt::CTRL | Qt::Key_Print},
-        &Glint::WindowUnderCursor);
+        &Kapture::WindowUnderCursor);
     add("record", QStringLiteral("Start or stop recording"), {Qt::META | Qt::SHIFT | Qt::Key_R, Qt::META | Qt::Key_R},
-        &Glint::ToggleRecording);
-    add("pause", QStringLiteral("Pause or resume recording"), {Qt::META | Qt::SHIFT | Qt::Key_P}, &Glint::TogglePause);
+        &Kapture::ToggleRecording);
+    add("pause", QStringLiteral("Pause or resume recording"), {Qt::META | Qt::SHIFT | Qt::Key_P}, &Kapture::TogglePause);
 }
 
-QString Glint::shortcutText(const QString &action) const
+QString Kapture::shortcutText(const QString &action) const
 {
     QAction *a = m_actions.value(action);
     if (!a)
@@ -192,27 +192,27 @@ QString Glint::shortcutText(const QString &action) const
 
 // ---------------------------------------------------------------- capture
 
-void Glint::Region()
+void Kapture::Region()
 {
     capture(Session::StartRegion, false);
 }
 
-void Glint::FullScreen()
+void Kapture::FullScreen()
 {
     capture(Session::StartScreen, false);
 }
 
-void Glint::ActiveWindow()
+void Kapture::ActiveWindow()
 {
     capture(Session::StartActiveWindow, false);
 }
 
-void Glint::WindowUnderCursor()
+void Kapture::WindowUnderCursor()
 {
     capture(Session::StartWindowUnderCursor, false);
 }
 
-void Glint::ToggleRecording()
+void Kapture::ToggleRecording()
 {
     if (m_session)
         m_session->toggleRecording();
@@ -220,30 +220,30 @@ void Glint::ToggleRecording()
         capture(Session::StartRegion, true);
 }
 
-void Glint::TogglePause()
+void Kapture::TogglePause()
 {
     if (m_session)
         m_session->togglePause();
 }
 
-void Glint::Settings()
+void Kapture::Settings()
 {
     openSettings();
 }
 
-void Glint::Cancel()
+void Kapture::Cancel()
 {
     if (m_session)
         m_session->cancel();
 }
 
-void Glint::TestSelect(int x, int y, int w, int h)
+void Kapture::TestSelect(int x, int y, int w, int h)
 {
     if (m_session)
         m_session->testSelect(QRectF(x, y, w, h));
 }
 
-void Glint::TestPick(int x, int y)
+void Kapture::TestPick(int x, int y)
 {
     if (m_session)
         m_session->testPick(QPointF(x, y));
@@ -251,7 +251,7 @@ void Glint::TestPick(int x, int y)
 
 // Sends a real (synthetic) mouse click through the overlay window, so it takes
 // the same path through the QML items as a click with the mouse.
-void Glint::TestClick(int x, int y)
+void Kapture::TestClick(int x, int y)
 {
     for (auto it = m_overlays.cbegin(); it != m_overlays.cend(); ++it) {
         if (!it.key()->geometry().contains(x, y))
@@ -267,7 +267,7 @@ void Glint::TestClick(int x, int y)
     }
 }
 
-void Glint::TestInput(const QString &kind, int x, int y)
+void Kapture::TestInput(const QString &kind, int x, int y)
 {
     if (!m_session)
         return;
@@ -282,29 +282,29 @@ void Glint::TestInput(const QString &kind, int x, int y)
         m_session->key(x, y);
 }
 
-void Glint::TestTool(const QString &tool)
+void Kapture::TestTool(const QString &tool)
 {
     if (m_session)
         m_session->setTool(tool);
 }
 
-void Glint::TestAction(const QString &action)
+void Kapture::TestAction(const QString &action)
 {
     if (m_session)
         QMetaObject::invokeMethod(m_session, action.toLatin1().constData());
 }
 
-void Glint::TestSaveTo(const QString &path)
+void Kapture::TestSaveTo(const QString &path)
 {
     m_testSaveTo = path;
 }
 
-void Glint::Quit()
+void Kapture::Quit()
 {
     QCoreApplication::quit();
 }
 
-void Glint::capture(Session::Start start, bool record)
+void Kapture::capture(Session::Start start, bool record)
 {
     if (m_session || m_capturing)
         return;
@@ -313,21 +313,21 @@ void Glint::capture(Session::Start start, bool record)
     timer.start();
     m_grabber.grab(m_config->screenshotCursor(), [this, start, record, timer](const Grabber::Images &images) {
         m_capturing = false;
-        qCInfo(lcGlint) << "screens captured after" << timer.elapsed() << "ms";
+        qCInfo(lcKapture) << "screens captured after" << timer.elapsed() << "ms";
         if (images.isEmpty()) {
-            notifyError(QStringLiteral("Could not capture the screen. KWin refused the screenshot; is Glint's desktop file installed?"));
+            notifyError(QStringLiteral("Could not capture the screen. KWin refused the screenshot; is Kapture's desktop file installed?"));
             return;
         }
         auto *session = new Session(this, images, this);
         m_session = session;
-        connect(session, &Session::finished, this, &Glint::endSession);
+        connect(session, &Session::finished, this, &Kapture::endSession);
         session->begin(start, record);
         for (auto it = m_overlays.cbegin(); it != m_overlays.cend(); ++it)
             it.value()->start(session, images.value(it.key()), timer);
     });
 }
 
-void Glint::endSession()
+void Kapture::endSession()
 {
     for (Overlay *o : std::as_const(m_overlays))
         o->stop();
@@ -338,13 +338,13 @@ void Glint::endSession()
 
 // ---------------------------------------------------------------- output
 
-void Glint::copyImage(const QImage &image)
+void Kapture::copyImage(const QImage &image)
 {
     // The PNG is only encoded when someone pastes (or Klipper asks).
     QGuiApplication::clipboard()->setImage(image);
 }
 
-void Glint::saveImage(const QImage &image)
+void Kapture::saveImage(const QImage &image)
 {
     const QString path = QStringLiteral("%1/%2.png").arg(m_config->screenshotDir(), m_config->newFileName());
     QThreadPool::globalInstance()->start([this, image, path]() {
@@ -358,7 +358,7 @@ void Glint::saveImage(const QImage &image)
     });
 }
 
-void Glint::saveImageAs(const QImage &image)
+void Kapture::saveImageAs(const QImage &image)
 {
     auto *dlg = new QFileDialog(nullptr, QStringLiteral("Save Screenshot"),
                                 QStringLiteral("%1/%2.png").arg(m_config->screenshotDir(), m_config->newFileName()));
@@ -381,7 +381,7 @@ void Glint::saveImageAs(const QImage &image)
     dlg->open();
 }
 
-void Glint::saveRecording(const QString &tempFile, QObject *context, std::function<void()> done)
+void Kapture::saveRecording(const QString &tempFile, QObject *context, std::function<void()> done)
 {
     const QString ext = QFileInfo(tempFile).suffix();
     if (!m_testSaveTo.isEmpty()) {
@@ -433,7 +433,7 @@ void Glint::saveRecording(const QString &tempFile, QObject *context, std::functi
     dlg->open();
 }
 
-void Glint::notifySaved(const QString &path, const QImage &thumbnail)
+void Kapture::notifySaved(const QString &path, const QImage &thumbnail)
 {
     auto *n = new KNotification(QStringLiteral("saved"));
     n->setTitle(thumbnail.isNull() ? QStringLiteral("Recording saved") : QStringLiteral("Screenshot saved"));
@@ -442,25 +442,25 @@ void Glint::notifySaved(const QString &path, const QImage &thumbnail)
     n->sendEvent();
 }
 
-void Glint::notifyError(const QString &message)
+void Kapture::notifyError(const QString &message)
 {
     if (message.isEmpty())
         return;
-    qWarning("glint: %s", qPrintable(message));
+    qWarning("kapture: %s", qPrintable(message));
     auto *n = new KNotification(QStringLiteral("error"));
-    n->setTitle(QStringLiteral("Glint"));
+    n->setTitle(QStringLiteral("Kapture"));
     n->setText(message);
     n->sendEvent();
 }
 
-QQuickWindow *Glint::openSettings(int page)
+QQuickWindow *Kapture::openSettings(int page)
 {
     if (!m_settings) {
-        QQmlComponent component(&m_engine, QStringLiteral("Glint"), QStringLiteral("Settings"));
+        QQmlComponent component(&m_engine, QStringLiteral("Kapture"), QStringLiteral("Settings"));
         QObject *obj = component.create();
         m_settings = qobject_cast<QQuickWindow *>(obj);
         if (!m_settings) {
-            qWarning("glint: cannot load Settings.qml: %s", qPrintable(component.errorString()));
+            qWarning("kapture: cannot load Settings.qml: %s", qPrintable(component.errorString()));
             delete obj;
             return nullptr;
         }
@@ -480,9 +480,9 @@ QQuickWindow *Glint::openSettings(int page)
     m_settings->setProperty("micDevices", AudioDevices::inputs());
     if (page >= 0)
         m_settings->setProperty("page", page);
-    if (qEnvironmentVariableIsSet("GLINT_SETTINGS_PAGE")) // for screenshots of each page
-        m_settings->setProperty("page", qEnvironmentVariableIntValue("GLINT_SETTINGS_PAGE"));
-    if (const QString shot = qEnvironmentVariable("GLINT_SETTINGS_SHOT"); !shot.isEmpty())
+    if (qEnvironmentVariableIsSet("KAPTURE_SETTINGS_PAGE")) // for screenshots of each page
+        m_settings->setProperty("page", qEnvironmentVariableIntValue("KAPTURE_SETTINGS_PAGE"));
+    if (const QString shot = qEnvironmentVariable("KAPTURE_SETTINGS_SHOT"); !shot.isEmpty())
         QTimer::singleShot(1500, m_settings, [w = m_settings, shot]() { w->grabWindow().save(shot); });
     m_settings->show();
     m_settings->raise();

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(glint VERSION 0.1.0 LANGUAGES C CXX)
+project(kapture VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,9 +23,9 @@ qt_standard_project_setup(REQUIRES 6.6)
 qt_policy(SET QTP0004 NEW)
 qt_policy(SET QTP0006 NEW)
 
-qt_add_executable(glint
+qt_add_executable(kapture
     src/main.cpp
-    src/glint.cpp src/glint.h
+    src/kapture.cpp src/kapture.h
     src/config.cpp src/config.h
     src/grabber.cpp src/grabber.h
     src/windows.cpp src/windows.h
@@ -37,11 +37,11 @@ qt_add_executable(glint
     src/audiodevices.cpp src/audiodevices.h
 )
 
-qt6_generate_wayland_protocol_client_sources(glint
+qt6_generate_wayland_protocol_client_sources(kapture
     FILES ${PLASMA_WAYLAND_PROTOCOLS_DIR}/zkde-screencast-unstable-v1.xml)
 
-qt_add_qml_module(glint
-    URI Glint
+qt_add_qml_module(kapture
+    URI Kapture
     VERSION 1.0
     NO_PLUGIN
     QML_FILES
@@ -54,9 +54,9 @@ qt_add_qml_module(glint
         qml/Settings.qml
 )
 
-target_include_directories(glint PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_definitions(glint PRIVATE GLINT_VERSION="${PROJECT_VERSION}")
-target_link_libraries(glint PRIVATE
+target_include_directories(kapture PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_definitions(kapture PRIVATE KAPTURE_VERSION="${PROJECT_VERSION}")
+target_link_libraries(kapture PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Quick Qt6::Qml Qt6::QuickControls2
     Qt6::DBus Qt6::Concurrent Qt6::WaylandClient
     KF6::GlobalAccel KF6::Notifications
@@ -65,8 +65,8 @@ target_link_libraries(glint PRIVATE
     K::KPipeWireRecord
 )
 
-install(TARGETS glint ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
-install(FILES data/de.labystudio.glint.desktop DESTINATION ${KDE_INSTALL_APPDIR})
-install(FILES data/de.labystudio.glint-autostart.desktop DESTINATION ${KDE_INSTALL_AUTOSTARTDIR})
-install(FILES data/de.labystudio.glint.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps)
-install(FILES data/glint.notifyrc DESTINATION ${KDE_INSTALL_KNOTIFYRCDIR})
+install(TARGETS kapture ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+install(FILES data/de.labystudio.kapture.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES data/de.labystudio.kapture-autostart.desktop DESTINATION ${KDE_INSTALL_AUTOSTARTDIR})
+install(FILES data/de.labystudio.kapture.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps)
+install(FILES data/kapture.notifyrc DESTINATION ${KDE_INSTALL_KNOTIFYRCDIR})

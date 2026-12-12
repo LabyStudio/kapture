@@ -1,4 +1,4 @@
-#include "glint.h"
+#include "kapture.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -8,17 +8,17 @@
 #include <QQuickStyle>
 #include <QTimer>
 
-// `glint` with no arguments captures a region (that is what the launcher does).
+// `kapture` with no arguments captures a region (that is what the launcher does).
 // The first instance stays resident; later ones forward their request to it
 // over D-Bus and exit right away.
 int main(int argc, char **argv)
 {
-    QApplication::setApplicationName(QStringLiteral("glint"));
-    QApplication::setApplicationDisplayName(QStringLiteral("Glint"));
-    QApplication::setApplicationVersion(QStringLiteral(GLINT_VERSION));
-    QApplication::setDesktopFileName(QStringLiteral("de.labystudio.glint"));
+    QApplication::setApplicationName(QStringLiteral("kapture"));
+    QApplication::setApplicationDisplayName(QStringLiteral("Kapture"));
+    QApplication::setApplicationVersion(QStringLiteral(KAPTURE_VERSION));
+    QApplication::setDesktopFileName(QStringLiteral("de.labystudio.kapture"));
     QApplication app(argc, argv);
-    // Breeze for the QML controls, like every KDE app. Without this Glint
+    // Breeze for the QML controls, like every KDE app. Without this Kapture
     // falls back to Qt's plain style whenever the session does not export
     // QT_QUICK_CONTROLS_STYLE (e.g. when started by systemd or autostart).
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
@@ -60,7 +60,7 @@ int main(int argc, char **argv)
         method.clear();
 
     auto bus = QDBusConnection::sessionBus();
-    const QString service = QStringLiteral("de.labystudio.glint");
+    const QString service = QStringLiteral("de.labystudio.kapture");
     if (!bus.registerService(service)) {
         if (!method.isEmpty()) {
             bus.call(QDBusMessage::createMethodCall(service, QStringLiteral("/"), service, method), QDBus::Block, 2000);
@@ -70,9 +70,9 @@ int main(int argc, char **argv)
     if (method == QLatin1String("Quit"))
         return 0;
 
-    Glint glint;
-    bus.registerObject(QStringLiteral("/"), &glint, QDBusConnection::ExportScriptableSlots);
+    Kapture kapture;
+    bus.registerObject(QStringLiteral("/"), &kapture, QDBusConnection::ExportScriptableSlots);
     if (!method.isEmpty())
-        QTimer::singleShot(0, &glint, [&glint, method]() { QMetaObject::invokeMethod(&glint, method.toLatin1().constData()); });
+        QTimer::singleShot(0, &kapture, [&kapture, method]() { QMetaObject::invokeMethod(&kapture, method.toLatin1().constData()); });
     return app.exec();
 }

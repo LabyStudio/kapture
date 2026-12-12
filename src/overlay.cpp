@@ -9,7 +9,7 @@
 #include <QSGImageNode>
 #include <QScreen>
 
-Q_LOGGING_CATEGORY(lcOverlay, "glint.overlay", QtInfoMsg)
+Q_LOGGING_CATEGORY(lcOverlay, "kapture.overlay", QtInfoMsg)
 
 ScreenImage::ScreenImage(QQuickItem *parent)
     : QQuickItem(parent)
@@ -57,13 +57,13 @@ Overlay::Overlay(QScreen *screen, QQmlEngine *engine)
     setGeometry(screen->geometry());
     setColor(Qt::transparent);
     setFlag(Qt::FramelessWindowHint);
-    setTitle(QStringLiteral("Glint"));
+    setTitle(QStringLiteral("Kapture"));
     setPersistentGraphics(true);
     setPersistentSceneGraph(true);
 
     auto *ls = LayerShellQt::Window::get(this);
     ls->setLayer(LayerShellQt::Window::LayerOverlay);
-    ls->setScope(QStringLiteral("glint"));
+    ls->setScope(QStringLiteral("kapture"));
     ls->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop | LayerShellQt::Window::AnchorBottom
                                                  | LayerShellQt::Window::AnchorLeft | LayerShellQt::Window::AnchorRight));
     ls->setExclusiveZone(-1);
@@ -76,11 +76,11 @@ Overlay::Overlay(QScreen *screen, QQmlEngine *engine)
         Q_EMIT screenRectChanged();
     });
 
-    QQmlComponent component(engine, QStringLiteral("Glint"), QStringLiteral("Overlay"));
+    QQmlComponent component(engine, QStringLiteral("Kapture"), QStringLiteral("Overlay"));
     QObject *obj = component.createWithInitialProperties({{QStringLiteral("overlay"), QVariant::fromValue(this)}});
     m_root = qobject_cast<QQuickItem *>(obj);
     if (!m_root) {
-        qFatal("glint: cannot load Overlay.qml: %s", qPrintable(component.errorString()));
+        qFatal("kapture: cannot load Overlay.qml: %s", qPrintable(component.errorString()));
     }
     m_root->setParentItem(contentItem());
     m_root->setParent(this);

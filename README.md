@@ -1,4 +1,4 @@
-# Glint
+# Kapture
 
 Fast screenshots and screen recordings for KDE Plasma 6 on Wayland.
 
@@ -32,12 +32,12 @@ the recording keeps the window's position from when it starts.
 - The recording bar has three boxes: format (MP4 / WebM / GIF / WebP), frame rate, system sound,
   microphone and settings (hidden while recording); start/stop, pause and the time; close.
 - The microphone is the system default input unless another one is chosen in Settings → Recording;
-  Glint then moves its own input stream to that device (WirePlumber `target.object`), so the
+  Kapture then moves its own input stream to that device (WirePlumber `target.object`), so the
   system default is left alone.
 - Stop opens the save dialog immediately: the video is encoded live on the GPU (VAAPI) into a
   hidden file next to its destination, so it is finished the moment you stop (measured: 2 ms) and
   saving is just a rename. Closing the dialog keeps the frame for another take; the unsaved clip
-  stays in `~/.cache/glint/unsaved-recording.*` until the next one.
+  stays in `~/.cache/kapture/unsaved-recording.*` until the next one.
 - The close button ends it (a running recording is stopped and offered for saving first).
 
 ### Global shortcuts
@@ -51,26 +51,26 @@ the recording keeps the window's position from when it starts.
 | Meta+Shift+R, Meta+R | Start/stop recording (opens the selection if nothing is open) |
 | Meta+Shift+P | Pause/resume recording |
 
-Change them in System Settings → Keyboard → Shortcuts → Glint. Settings: `glint --settings`
+Change them in System Settings → Keyboard → Shortcuts → Kapture. Settings: `kapture --settings`
 or ⚙ in the toolbar. One window with pages for General, Screenshots, Recording, Shortcuts and
-About; every change applies at once and is stored in `~/.config/glint/glint.conf`.
+About; every change applies at once and is stored in `~/.config/kapture/kapture.conf`.
 
 ## Build & install
 
 ```bash
-cd dist && makepkg -f && sudo pacman -U glint-0.1.0-1-x86_64.pkg.tar.zst
-glint --daemon &   # or log out and in: it autostarts with Plasma
+cd dist && makepkg -f && sudo pacman -U kapture-0.1.0-1-x86_64.pkg.tar.zst
+kapture --daemon &   # or log out and in: it autostarts with Plasma
 ```
 
 For development, `cmake -B build -G Ninja && ninja -C build`. KWin only lets a program take
 screenshots and screencasts if a desktop file with its exact `Exec` path grants it, so point a
-`~/.local/share/applications/de.labystudio.glint.desktop` at the build (remove it again before
+`~/.local/share/applications/de.labystudio.kapture.desktop` at the build (remove it again before
 installing the package, it would shadow the system one).
 
 ## Design notes
 
-- C++20 / Qt 6 / QML, one small resident process (`glint --daemon`, autostarted). It owns the
-  global shortcuts (KGlobalAccel) and a D-Bus service `de.labystudio.glint`; running `glint`
+- C++20 / Qt 6 / QML, one small resident process (`kapture --daemon`, autostarted). It owns the
+  global shortcuts (KGlobalAccel) and a D-Bus service `de.labystudio.kapture`; running `kapture`
   again (launcher, `--fullscreen`, `--record`, …) just forwards to it. Idle it only waits: 0 CPU.
 - **Freeze**: KWin's `org.kde.KWin.ScreenShot2.CaptureScreen` for every monitor in parallel, native
   resolution, raw pixels through a pipe read on worker threads (~25 ms for two monitors).
@@ -83,9 +83,9 @@ installing the package, it would shadow the system one).
   `stream_window`) into KPipeWire's `PipeWireRecord`, which encodes with VAAPI and records system
   sound / microphone. While not frozen, the overlay's input region is only the toolbar (and the
   border while adjustable) and it takes no keyboard.
-- **Not in the recording**: a tiny KWin script marks Glint's own windows `excludeFromCapture`.
+- **Not in the recording**: a tiny KWin script marks Kapture's own windows `excludeFromCapture`.
 - **Desktop file**: `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2` and
   `X-KDE-Wayland-Interfaces=org_kde_plasma_window_management,zkde_screencast_unstable_v1` grant the
-  permissions; the app ID `de.labystudio.glint` matches the file name.
-- Debug: run `QT_FORCE_STDERR_LOGGING=1 glint --daemon`; it logs capture and first-frame times.
+  permissions; the app ID `de.labystudio.kapture` matches the file name.
+- Debug: run `QT_FORCE_STDERR_LOGGING=1 kapture --daemon`; it logs capture and first-frame times.
   Hidden `Test*` D-Bus methods drive a session from scripts (select, pick, draw, record, save).

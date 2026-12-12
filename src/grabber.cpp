@@ -14,7 +14,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-Q_LOGGING_CATEGORY(lcGrab, "glint.grab", QtInfoMsg)
+Q_LOGGING_CATEGORY(lcGrab, "kapture.grab", QtInfoMsg)
 
 struct Grabber::Job {
     Callback done;
@@ -128,7 +128,7 @@ void Grabber::grab(bool includeCursor, Callback done)
             watcher->deleteLater();
             QDBusPendingReply<QVariantMap> reply = *watcher;
             if (reply.isError()) {
-                qWarning("glint: capturing %s failed: %s", sp ? qPrintable(sp->name()) : "?", qPrintable(reply.error().message()));
+                qWarning("kapture: capturing %s failed: %s", sp ? qPrintable(sp->name()) : "?", qPrintable(reply.error().message()));
                 shot->failed = true;
             } else {
                 shot->meta = reply.value();

@@ -17,16 +17,16 @@ class QQuickWindow;
 class Screencast;
 class WindowList;
 
-// The resident Glint process: owns the global shortcuts, the pre-created
-// overlays and the D-Bus interface that `glint --<mode>` and the launcher use.
+// The resident Kapture process: owns the global shortcuts, the pre-created
+// overlays and the D-Bus interface that `kapture --<mode>` and the launcher use.
 // Idle, it only waits for events.
-class Glint : public QObject
+class Kapture : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "de.labystudio.glint")
+    Q_CLASSINFO("D-Bus Interface", "de.labystudio.kapture")
 public:
-    explicit Glint(QObject *parent = nullptr);
-    ~Glint() override;
+    explicit Kapture(QObject *parent = nullptr);
+    ~Kapture() override;
 
     Config *config() const { return m_config; }
     WindowList *windows() const { return m_windows; }

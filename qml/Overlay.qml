@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
-import Glint
+import Kapture
 
-// One monitor's part of a Glint session. All session geometry is global;
+// One monitor's part of a Kapture session. All session geometry is global;
 // local() maps it into this monitor.
 Item {
     id: root

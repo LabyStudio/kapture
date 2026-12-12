@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
-import Glint
+import Kapture
 
 // The controls next to the selection: the main bar, and while a drawing tool
 // is active a separate box with its colour and thickness to its left. Session

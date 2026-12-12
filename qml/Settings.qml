@@ -6,7 +6,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.formcard as FormCard
 import org.kde.kirigamiaddons.delegates as Delegates
 
-// Glint's settings, laid out like System Settings: pages in a sidebar on the
+// Kapture's settings, laid out like System Settings: pages in a sidebar on the
 // left, each page made of FormCard groups. Every change applies at once.
 QQC2.ApplicationWindow {
     id: window
@@ -56,12 +56,12 @@ QQC2.ApplicationWindow {
                     Layout.bottomMargin: Kirigami.Units.largeSpacing
                     spacing: Kirigami.Units.largeSpacing
                     Kirigami.Icon {
-                        source: "de.labystudio.glint"
+                        source: "de.labystudio.kapture"
                         implicitWidth: Kirigami.Units.iconSizes.medium
                         implicitHeight: Kirigami.Units.iconSizes.medium
                     }
                     Kirigami.Heading {
-                        text: "Glint"
+                        text: "Kapture"
                         level: 2
                     }
                 }
@@ -439,13 +439,13 @@ QQC2.ApplicationWindow {
                         contentItem: RowLayout {
                             spacing: Kirigami.Units.gridUnit
                             Kirigami.Icon {
-                                source: "de.labystudio.glint"
+                                source: "de.labystudio.kapture"
                                 implicitWidth: Kirigami.Units.iconSizes.huge
                                 implicitHeight: Kirigami.Units.iconSizes.huge
                             }
                             ColumnLayout {
                                 spacing: Kirigami.Units.smallSpacing
-                                Kirigami.Heading { text: "Glint " + Qt.application.version; level: 1 }
+                                Kirigami.Heading { text: "Kapture " + Qt.application.version; level: 1 }
                                 QQC2.Label {
                                     Layout.fillWidth: true
                                     wrapMode: Text.Wrap
@@ -458,7 +458,7 @@ QQC2.ApplicationWindow {
                     FormCard.FormTextDelegate {
                         icon.name: "folder-text"
                         text: "Settings file"
-                        description: "~/.config/glint/glint.conf"
+                        description: "~/.config/kapture/kapture.conf"
                     }
                 }
             }

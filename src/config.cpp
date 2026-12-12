@@ -8,7 +8,7 @@
 
 Config::Config(QObject *parent)
     : QObject(parent)
-    , m_settings(QDir::homePath() + QStringLiteral("/.config/glint/glint.conf"), QSettings::IniFormat)
+    , m_settings(QDir::homePath() + QStringLiteral("/.config/kapture/kapture.conf"), QSettings::IniFormat)
 {
 }
 
@@ -45,5 +45,5 @@ QString Config::urlToPath(const QUrl &url) const
 
 void Config::openShortcutSettings() const
 {
-    QProcess::startDetached(QStringLiteral("systemsettings"), {QStringLiteral("kcm_keys"), QStringLiteral("--args"), QStringLiteral("glint")});
+    QProcess::startDetached(QStringLiteral("systemsettings"), {QStringLiteral("kcm_keys"), QStringLiteral("--args"), QStringLiteral("kapture")});
 }

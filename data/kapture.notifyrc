@@ -1,7 +1,7 @@
 [Global]
-IconName=de.labystudio.glint
-Name=Glint
-Comment=Glint
+IconName=de.labystudio.kapture
+Name=Kapture
+Comment=Kapture
 
 [Event/saved]
 Name=Saved

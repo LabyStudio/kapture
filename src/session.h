@@ -10,7 +10,7 @@
 #include <QTimer>
 #include <QtQmlIntegration/qqmlintegration.h>
 
-class Glint;
+class Kapture;
 class Recorder;
 class QScreen;
 
@@ -22,7 +22,7 @@ class Session : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
-    QML_UNCREATABLE("created by Glint")
+    QML_UNCREATABLE("created by Kapture")
 
     Q_PROPERTY(Mode mode READ mode NOTIFY modeChanged)
     Q_PROPERTY(bool frozen READ frozen NOTIFY modeChanged)
@@ -69,7 +69,7 @@ public:
 
     enum Start { StartRegion, StartScreen, StartActiveWindow, StartWindowUnderCursor };
 
-    Session(Glint *glint, const Grabber::Images &images, QObject *parent = nullptr);
+    Session(Kapture *kapture, const Grabber::Images &images, QObject *parent = nullptr);
     ~Session() override;
 
     // Initial selection for the non-region hotkeys; recordAfterPick goes
@@ -168,7 +168,7 @@ private:
     void startRecording();
     void recordingFinished(const QString &tempFile);
 
-    Glint *m_glint;
+    Kapture *m_kapture;
     Grabber::Images m_images;
     Mode m_mode = Picking;
     QRectF m_selection;

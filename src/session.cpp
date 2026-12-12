@@ -1,6 +1,6 @@
 #include "session.h"
 #include "config.h"
-#include "glint.h"
+#include "kapture.h"
 #include "recorder.h"
 #include "windows.h"
 
@@ -29,23 +29,23 @@ QRectF snapped(const QRectF &r)
 }
 }
 
-Session::Session(Glint *glint, const Grabber::Images &images, QObject *parent)
+Session::Session(Kapture *kapture, const Grabber::Images &images, QObject *parent)
     : QObject(parent)
-    , m_glint(glint)
+    , m_kapture(kapture)
     , m_images(images)
 {
     m_tick.setInterval(250);
     connect(&m_tick, &QTimer::timeout, this, &Session::elapsedChanged);
 
     // An attached window is followed while the desktop is live (recording).
-    connect(glint->windows(), &WindowList::geometryChanged, this, [this](const QByteArray &uuid, const QRect &g) {
+    connect(kapture->windows(), &WindowList::geometryChanged, this, [this](const QByteArray &uuid, const QRect &g) {
         // (KWin's window stream follows the window by itself. Without its
         // frame the window is recorded as a fixed region, so the outline
         // stays on what is being recorded.)
         if (uuid == m_window && recordingMode() && !(m_windowAsRegion && (m_mode == Recording || m_mode == Paused)))
             setSelection(QRectF(g), m_window);
     });
-    connect(glint->windows(), &WindowList::windowGone, this, [this](const QByteArray &uuid) {
+    connect(kapture->windows(), &WindowList::windowGone, this, [this](const QByteArray &uuid) {
         if (uuid != m_window || !recordingMode())
             return;
         if (m_mode == Recording || m_mode == Paused)
@@ -72,7 +72,7 @@ void Session::begin(Start start, bool recordAfterPick)
         setSelection(screenRectAt(cursor));
         break;
     case StartActiveWindow:
-        if (auto w = m_glint->windows()->activeWindow())
+        if (auto w = m_kapture->windows()->activeWindow())
             setSelection(QRectF(w->geometry), w->uuid);
         else
             setSelection(screenRectAt(cursor));
@@ -103,7 +103,7 @@ void Session::setMode(Mode m)
     // frame catches up with wherever the window went meanwhile.
     if (m_windowAsRegion && m != Recording && m != Paused) {
         m_windowAsRegion = false;
-        if (auto w = m_glint->windows()->window(m_window))
+        if (auto w = m_kapture->windows()->window(m_window))
             setSelection(QRectF(w->geometry), m_window);
     }
     if (m == Recording)
@@ -155,7 +155,7 @@ QRectF Session::screenRectAt(const QPointF &pos) const
 
 void Session::selectAt(const QPointF &pos)
 {
-    if (auto w = m_glint->windows()->windowAt(pos.toPoint()))
+    if (auto w = m_kapture->windows()->windowAt(pos.toPoint()))
         setSelection(QRectF(w->geometry), w->uuid);
     else
         setSelection(screenRectAt(pos));
@@ -414,8 +414,8 @@ void Session::press(const QPointF &pos, int button, int modifiers)
             : m_tool == QLatin1String("arrow")  ? Shape::Arrow
             : m_tool == QLatin1String("rect")   ? Shape::Rect
                                                 : Shape::Pixelate;
-        s.color = m_glint->config()->penColor();
-        s.width = m_glint->config()->penWidth();
+        s.color = m_kapture->config()->penColor();
+        s.width = m_kapture->config()->penWidth();
         s.points = s.kind == Shape::Pen ? QList<QPointF>{pos} : QList<QPointF>{pos, pos};
         m_shapes.append(s);
         m_redo.clear();
@@ -544,7 +544,7 @@ void Session::hover(const QPointF &pos)
 {
     if (m_mode == Picking && m_gesture == None) {
         QRectF r = screenRectAt(pos);
-        if (auto w = m_glint->windows()->windowAt(pos.toPoint()))
+        if (auto w = m_kapture->windows()->windowAt(pos.toPoint()))
             r = QRectF(w->geometry);
         if (r != m_hover) {
             m_hover = r;
@@ -704,7 +704,7 @@ void Session::copy()
 {
     if (!frozen() || !hasSelection())
         return;
-    m_glint->copyImage(render());
+    m_kapture->copyImage(render());
     close();
 }
 
@@ -713,9 +713,9 @@ void Session::save()
     if (!frozen() || !hasSelection())
         return;
     const QImage img = render();
-    if (m_glint->config()->copyOnSave())
-        m_glint->copyImage(img);
-    m_glint->saveImage(img);
+    if (m_kapture->config()->copyOnSave())
+        m_kapture->copyImage(img);
+    m_kapture->saveImage(img);
     close();
 }
 
@@ -724,10 +724,10 @@ void Session::saveAs()
     if (!frozen() || !hasSelection())
         return;
     const QImage img = render();
-    if (m_glint->config()->copyOnSave())
-        m_glint->copyImage(img);
+    if (m_kapture->config()->copyOnSave())
+        m_kapture->copyImage(img);
     close();
-    m_glint->saveImageAs(img);
+    m_kapture->saveImageAs(img);
 }
 
 void Session::escape()
@@ -790,8 +790,8 @@ void Session::commitText(const QString &text)
     if (!text.trimmed().isEmpty()) {
         Shape s;
         s.kind = Shape::Text;
-        s.color = m_glint->config()->penColor();
-        s.width = m_glint->config()->penWidth();
+        s.color = m_kapture->config()->penColor();
+        s.width = m_kapture->config()->penWidth();
         s.points = {m_textPos};
         s.text = text;
         m_shapes.append(s);
@@ -812,7 +812,7 @@ void Session::cancelText()
 void Session::openSettings()
 {
     // From the recording bar, straight to the Recording page.
-    QQuickWindow *settings = m_glint->openSettings(frozen() ? -1 : 2);
+    QQuickWindow *settings = m_kapture->openSettings(frozen() ? -1 : 2);
     if (!settings || m_mode == Recording || m_mode == Paused)
         return; // a running recording keeps its outline and controls visible
     // Step aside while Settings is open (the frozen overlay would cover it)
@@ -826,7 +826,7 @@ void Session::openSettings()
 
 QString Session::shortcutText(const QString &action) const
 {
-    return m_glint->shortcutText(action);
+    return m_kapture->shortcutText(action);
 }
 
 void Session::testSelect(const QRectF &r)
@@ -896,9 +896,9 @@ void Session::togglePause()
 void Session::startRecording()
 {
     delete m_recorder;
-    m_recorder = new Recorder(m_glint->config(), m_glint->screencast(), this);
+    m_recorder = new Recorder(m_kapture->config(), m_kapture->screencast(), this);
     connect(m_recorder, &Recorder::failed, this, [this](const QString &error) {
-        m_glint->notifyError(error);
+        m_kapture->notifyError(error);
         m_recorded = 0;
         setMode(RecordReady);
     });
@@ -911,7 +911,7 @@ void Session::startRecording()
 
     // KWin's window stream always includes the title bar and borders; without
     // them the window's contents are recorded as a region.
-    m_windowAsRegion = attached() && !m_glint->windows()->includeFrame();
+    m_windowAsRegion = attached() && !m_kapture->windows()->includeFrame();
     if (attached() && !m_windowAsRegion) {
         m_recorder->startWindow(QString::fromLatin1(m_window));
     } else {
@@ -929,7 +929,7 @@ void Session::recordingFinished(const QString &tempFile)
 {
     // The area and its toolbar step aside while the save dialog is open.
     setSuspended(true);
-    m_glint->saveRecording(tempFile, this, [this]() {
+    m_kapture->saveRecording(tempFile, this, [this]() {
         setSuspended(false);
         m_recorded = 0;
         Q_EMIT elapsedChanged();

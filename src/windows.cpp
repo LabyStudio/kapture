@@ -14,7 +14,7 @@ WindowList::WindowList(QObject *parent)
 {
     auto *conn = ConnectionThread::fromApplication(this);
     if (!conn) {
-        qWarning("glint: not running on Wayland, window picking is disabled");
+        qWarning("kapture: not running on Wayland, window picking is disabled");
         return;
     }
     auto *registry = new Registry(this);

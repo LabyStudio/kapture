@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QSettings>
 
-// All user settings, stored in ~/.config/glint/glint.conf. One instance, shared
+// All user settings, stored in ~/.config/kapture/kapture.conf. One instance, shared
 // by the C++ side and QML (as the "config" context property).
 class Config : public QObject
 {
@@ -35,7 +35,7 @@ public:
     explicit Config(QObject *parent = nullptr);
 
     QString screenshotDir() const { return str("screenshotDir", defaultDir("Pictures", "Screenshots")); }
-    QString recordingDir() const { return str("recordingDir", defaultDir("Videos", "Glint")); }
+    QString recordingDir() const { return str("recordingDir", defaultDir("Videos", "Kapture")); }
     QString screenshotPattern() const { return str("screenshotPattern", QStringLiteral("'Screenshot'_yyyy-MM-dd_HH-mm-ss")); }
     QString recordingPattern() const { return str("recordingPattern", QStringLiteral("'Recording'_yyyy-MM-dd_HH-mm-ss")); }
     bool screenshotCursor() const { return flag("screenshotCursor", false); }
