@@ -1,11 +1,11 @@
 <img src=".github/assets/header.png" alt="Kapture" width="269">
 
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![AUR](https://img.shields.io/aur/version/kapture)](https://aur.archlinux.org/packages/kapture)
+
 **Kapture** takes fast screenshots and screen recordings on KDE Plasma 6 (Wayland). The screen
 freezes, you pick a window or drag a region, draw on it, and copy or save it. The same selection
 records video, with the controls beside it and never in the recording.
-
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![AUR](https://img.shields.io/aur/version/kapture)](https://aur.archlinux.org/packages/kapture)
 
 ![A region with an arrow and a box drawn on it](.github/assets/kapture-region.png)
 
