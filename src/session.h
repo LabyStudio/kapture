@@ -130,6 +130,7 @@ public:
     Q_INVOKABLE void record(); // switch to recording mode
     Q_INVOKABLE void toggleRecording(); // start or stop
     Q_INVOKABLE void togglePause();
+    Q_INVOKABLE void retryRecording(); // discard the running take, back to Start
     Q_INVOKABLE void openSettings();
     Q_INVOKABLE QString shortcutText(const QString &action) const;
     void testSelect(const QRectF &r);
@@ -203,4 +204,5 @@ private:
     qint64 m_recorded = 0; // ms recorded before the current run (pauses)
     bool m_closed = false;
     bool m_closeAfterSave = false;
+    bool m_discard = false; // the take being finished is thrown away (retry)
 };

@@ -264,6 +264,12 @@ Item {
                     enabled: bar.recording
                     onClicked: bar.session.togglePause()
                 }
+                ToolButton {
+                    icon.name: "edit-delete"
+                    tip: KI18n.i18nc("@info:tooltip", "Discard this take and start over")
+                    enabled: bar.recording
+                    onClicked: bar.session.retryRecording()
+                }
                 QQC2.Label {
                     id: timeLabel
                     // Fixed width, so the bar does not jitter while counting.

@@ -5,6 +5,7 @@
 #include "windows.h"
 
 #include <QCursor>
+#include <QFile>
 #include <QQuickWindow>
 #include <QGuiApplication>
 #include <QPainter>
@@ -901,14 +902,27 @@ void Session::togglePause()
     }
 }
 
+// Stops the running take and throws it away: no save dialog, the area stays
+// ready for the next take with the same format, frame rate and sound.
+void Session::retryRecording()
+{
+    if (m_mode != Recording && m_mode != Paused)
+        return;
+    m_discard = true;
+    setMode(Finishing);
+    m_recorder->stop();
+}
+
 void Session::startRecording()
 {
     delete m_recorder;
+    m_discard = false;
     m_recorder = new Recorder(m_kapture->config(), m_kapture->screencast(), this);
     connect(m_recorder, &Recorder::failed, this, [this](const QString &error) {
         if (!error.isEmpty())
             m_kapture->notifyError(error);
         m_recorded = 0;
+        m_discard = false;
         if (m_closeAfterSave)
             close(); // the close button was pressed: nothing to save, so just close
         else
@@ -939,6 +953,14 @@ void Session::startRecording()
 
 void Session::recordingFinished(const QString &tempFile)
 {
+    if (m_discard) {
+        m_discard = false;
+        QFile::remove(tempFile);
+        m_recorded = 0;
+        Q_EMIT elapsedChanged();
+        setMode(RecordReady);
+        return;
+    }
     // The area and its toolbar step aside while the save dialog is open.
     setSuspended(true);
     m_kapture->saveRecording(tempFile, this, [this]() {

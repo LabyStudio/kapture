@@ -1,7 +1,7 @@
 # Builds Kapture from this checkout.
 pkgname=kapture
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Fast screenshots and screen recordings for KDE Plasma (Wayland)"
 arch=('x86_64')
 url="https://github.com/LabyStudio/kapture"

@@ -63,6 +63,8 @@ the recording keeps the window's position from when it starts.
   hidden file next to its destination, so it is finished the moment you stop (measured: 2 ms) and
   saving is just a rename. Closing the dialog keeps the frame for another take; the unsaved clip
   stays in `~/.cache/kapture/unsaved-recording.*` until the next one.
+- The trash button (while recording) throws the take away without asking and goes back to Start, with the
+  same frame, format and settings, ready for the next take.
 - The close button ends it (a running recording is stopped and offered for saving first).
 
 ### Global shortcuts
