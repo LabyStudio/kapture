@@ -73,6 +73,9 @@ public:
     // A new file name (without folder) from the screenshot or recording
     // pattern, e.g. "Screenshot_2026-12-11_14-03-22".
     Q_INVOKABLE QString newFileName(bool recording = false) const;
+    // The same for a given pattern, for the live preview in Settings: the
+    // pattern is an argument, so a QML binding re-evaluates when it changes.
+    Q_INVOKABLE QString previewFileName(const QString &pattern, bool recording) const;
     // Turns a file:// URL from a QML folder dialog into a path.
     Q_INVOKABLE QString urlToPath(const QUrl &url) const;
     Q_INVOKABLE void openShortcutSettings() const;

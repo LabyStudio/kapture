@@ -5,6 +5,7 @@
 
 #include <PipeWireRecord>
 
+#include <KLocalizedString>
 #include <QDir>
 #include <QFileInfo>
 #include <QRandomGenerator>
@@ -66,7 +67,7 @@ void Recorder::begin(ScreencastStream *stream, const QString &error)
     }
     m_stream = stream;
     connect(stream, &ScreencastStream::failed, this, [this](const QString &e) {
-        fail(QStringLiteral("KWin could not start the recording: %1").arg(e));
+        fail(i18n("KWin could not start the recording: %1", e));
     });
     connect(stream, &ScreencastStream::closed, this, [this]() {
         // The window closed or the output vanished: finish what we have.
@@ -112,7 +113,7 @@ void Recorder::begin(ScreencastStream *stream, const QString &error)
             m_record->setNodeId(node);
 
         connect(m_record, &PipeWireRecord::errorFound, this, [this](const QString &e) {
-            fail(QStringLiteral("Recording failed: %1").arg(e));
+            fail(i18n("Recording failed: %1", e));
         });
         connect(m_record, &PipeWireRecord::stateChanged, this, [this]() {
             if (m_record->state() != PipeWireBaseEncodedStream::Idle || !m_stopRequested || m_done)
@@ -124,7 +125,7 @@ void Recorder::begin(ScreencastStream *stream, const QString &error)
                 Q_EMIT finished(m_temp);
             } else {
                 QFile::remove(m_temp);
-                Q_EMIT failed(QStringLiteral("The recording is empty."));
+                Q_EMIT failed(i18n("The recording is empty."));
             }
         });
         m_started = true;
@@ -156,7 +157,7 @@ void Recorder::stop()
     m_stopRequested = true;
     m_stopTimer.start();
     if (!m_record) {
-        fail(QStringLiteral("The recording had not started yet."));
+        fail(i18n("The recording had not started yet."));
         return;
     }
     if (m_record->state() == PipeWireBaseEncodedStream::Idle) {

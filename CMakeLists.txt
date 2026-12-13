@@ -14,6 +14,8 @@ include(KDECMakeSettings)
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets Quick Qml QuickControls2 DBus Concurrent WaylandClient)
 find_package(KF6 REQUIRED COMPONENTS GlobalAccel Notifications)
+# 6.21: the KI18n.i18n*() functions the QML files use (org.kde.ki18n).
+find_package(KF6I18n 6.21 REQUIRED)
 find_package(LayerShellQt REQUIRED)
 find_package(KWayland REQUIRED)
 find_package(KPipeWire REQUIRED)
@@ -26,6 +28,7 @@ ecm_find_qmlmodule(org.kde.kirigami REQUIRED)
 ecm_find_qmlmodule(org.kde.kirigamiaddons.formcard REQUIRED)
 ecm_find_qmlmodule(org.kde.kirigamiaddons.delegates REQUIRED)
 ecm_find_qmlmodule(org.kde.desktop REQUIRED)
+ecm_find_qmlmodule(org.kde.ki18n REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.6)
 qt_policy(SET QTP0004 NEW)
@@ -64,7 +67,7 @@ qt_add_qml_module(kapture
 )
 
 target_include_directories(kapture PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_definitions(kapture PRIVATE KAPTURE_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(kapture PRIVATE KAPTURE_VERSION="${PROJECT_VERSION}" TRANSLATION_DOMAIN="kapture")
 
 # Test hooks: D-Bus methods and environment variables for scripted UI tests.
 # Never in release builds: they would let other programs take screenshots
@@ -76,13 +79,19 @@ endif()
 target_link_libraries(kapture PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Quick Qt6::Qml Qt6::QuickControls2
     Qt6::DBus Qt6::Concurrent Qt6::WaylandClient
-    KF6::GlobalAccel KF6::Notifications
+    KF6::GlobalAccel KF6::Notifications KF6::I18n KF6::I18nQml
     LayerShellQt::Interface
     Plasma::KWaylandClient
     K::KPipeWireRecord
 )
 
 install(TARGETS kapture ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+# Translations (KI18n domain "kapture"): po/<lang>/kapture.po. The template
+# comes from src/*.cpp and qml/*.qml with KDE's usual xgettext keywords
+# (i18n, i18nc, i18np, ...), e.g. through a Messages.sh run by scripty.
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/po)
+    ki18n_install(po)
+endif()
 # KWin grants the screenshot and screencast interfaces to the exact Exec path,
 # so the desktop files carry the real install location.
 configure_file(data/de.labystudio.kapture.desktop.in ${CMAKE_CURRENT_BINARY_DIR}/de.labystudio.kapture.desktop @ONLY)

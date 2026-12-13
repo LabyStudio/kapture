@@ -1,6 +1,9 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import org.kde.ki18n
 import Kapture
 
 // The controls next to the selection, as a row of boxes: the editing box
@@ -92,38 +95,38 @@ Item {
             contentItem: RowLayout {
                 spacing: 0
                 ToolButton {
-                    icon.name: "draw-freehand"; tip: "Pen"; keys: "P"
+                    icon.name: "draw-freehand"; tip: KI18n.i18nc("@info:tooltip", "Pen"); keys: "P"
                     checkable: true; checked: bar.session?.tool === "pen"
                     onClicked: bar.session.tool = "pen"
                 }
                 ToolButton {
-                    icon.name: "draw-arrow"; tip: "Arrow"; keys: "A"
+                    icon.name: "draw-arrow"; tip: KI18n.i18nc("@info:tooltip", "Arrow"); keys: "A"
                     checkable: true; checked: bar.session?.tool === "arrow"
                     onClicked: bar.session.tool = "arrow"
                 }
                 ToolButton {
-                    icon.name: "draw-rectangle"; tip: "Rectangle"; keys: "R"
+                    icon.name: "draw-rectangle"; tip: KI18n.i18nc("@info:tooltip", "Rectangle"); keys: "R"
                     checkable: true; checked: bar.session?.tool === "rect"
                     onClicked: bar.session.tool = "rect"
                 }
                 ToolButton {
-                    icon.name: "draw-text"; tip: "Text"; keys: "T"
+                    icon.name: "draw-text"; tip: KI18n.i18nc("@info:tooltip", "Text"); keys: "T"
                     checkable: true; checked: bar.session?.tool === "text"
                     onClicked: bar.session.tool = "text"
                 }
                 ToolButton {
-                    icon.name: "blurfx"; tip: "Pixelate (hide private details)"; keys: "X"
+                    icon.name: "blurfx"; tip: KI18n.i18nc("@info:tooltip", "Pixelate (hide private details)"); keys: "X"
                     checkable: true; checked: bar.session?.tool === "pixelate"
                     onClicked: bar.session.tool = "pixelate"
                 }
                 Separator { baseColor: bar.textColor }
                 ToolButton {
-                    icon.name: "edit-undo"; tip: "Undo"; keys: "Ctrl+Z"
+                    icon.name: "edit-undo"; tip: KI18n.i18nc("@info:tooltip", "Undo"); keys: KI18n.i18nc("@info:tooltip keyboard shortcut", "Ctrl+Z")
                     enabled: bar.session?.canUndo ?? false
                     onClicked: bar.session.undo()
                 }
                 ToolButton {
-                    icon.name: "edit-redo"; tip: "Redo"; keys: "Ctrl+Shift+Z"
+                    icon.name: "edit-redo"; tip: KI18n.i18nc("@info:tooltip", "Redo"); keys: KI18n.i18nc("@info:tooltip keyboard shortcut", "Ctrl+Shift+Z")
                     enabled: bar.session?.canRedo ?? false
                     onClicked: bar.session.redo()
                 }
@@ -169,18 +172,19 @@ Item {
                 Repeater {
                     model: [2, 4, 8]
                     delegate: Rectangle {
+                        id: widthItem
                         required property int modelData
                         width: 30; height: 30; radius: 4
                         color: config.penWidth === modelData ? main.palette.highlight : "transparent"
                         Rectangle {
                             anchors.centerIn: parent
-                            width: parent.modelData + 3; height: width; radius: width / 2
-                            color: config.penWidth === parent.modelData ? main.palette.highlightedText : bar.textColor
+                            width: widthItem.modelData + 3; height: width; radius: width / 2
+                            color: config.penWidth === widthItem.modelData ? main.palette.highlightedText : bar.textColor
                         }
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: config.penWidth = parent.modelData
+                            onClicked: config.penWidth = widthItem.modelData
                         }
                     }
                 }
@@ -197,21 +201,22 @@ Item {
             contentItem: RowLayout {
                 spacing: 4
                 BarCombo {
-                    tip: "File format"
+                    tip: KI18n.i18nc("@info:tooltip", "File format")
                     model: [{ text: "MP4", value: "mp4" }, { text: "WebM", value: "webm" }, { text: "GIF", value: "gif" }, { text: "WebP", value: "webp" }]
                     current: config.format
                     onPicked: value => config.format = value
                 }
                 BarCombo {
-                    tip: bar.noAudio ? "Frame rate (GIF and WebP: at most 30 fps)" : "Frame rate"
-                    model: [{ text: "24 fps", value: 24 }, { text: "30 fps", value: 30 }, { text: "60 fps", value: 60 }, { text: "120 fps", value: 120 }]
+                    tip: bar.noAudio ? KI18n.i18nc("@info:tooltip", "Frame rate (GIF and WebP: at most 30 fps)") : KI18n.i18nc("@info:tooltip", "Frame rate")
+                    model: [24, 30, 60, 120].map(f => ({ text: KI18n.i18nc("@item:inlistbox frame rate", "%1 fps", f), value: f }))
                     current: config.fps
                     onPicked: value => config.fps = value
                 }
                 Separator { baseColor: bar.textColor }
                 // Clear on/off switches for the audio sources.
                 AudioToggle {
-                    label: "Sound"
+                    textOn: KI18n.i18nc("@action:button system sound recording", "Sound on")
+                    textOff: KI18n.i18nc("@action:button system sound recording", "Sound off")
                     on: config.systemAudio && !bar.noAudio
                     iconOn: "audio-speakers-symbolic"
                     enabled: !bar.recording && !bar.busy && !bar.noAudio
@@ -219,7 +224,8 @@ Item {
                 }
                 AudioToggle {
                     Layout.leftMargin: 4
-                    label: "Mic"
+                    textOn: KI18n.i18nc("@action:button microphone recording", "Mic on")
+                    textOff: KI18n.i18nc("@action:button microphone recording", "Mic off")
                     on: config.microphone && !bar.noAudio
                     iconOn: "audio-input-microphone"
                     enabled: !bar.recording && !bar.busy && !bar.noAudio
@@ -230,7 +236,7 @@ Item {
                     // As much room on the right as the separator leaves on the left.
                     Layout.rightMargin: 6
                     icon.name: "configure"
-                    tip: "Settings"
+                    tip: KI18n.i18nc("@info:tooltip", "Settings")
                     onClicked: bar.session.openSettings()
                 }
             }
@@ -246,14 +252,14 @@ Item {
                 spacing: 0
                 ToolButton {
                     icon.name: bar.recording ? "media-playback-stop" : "media-record"
-                    tip: bar.recording ? "Stop and save" : "Start recording"
+                    tip: bar.recording ? KI18n.i18nc("@info:tooltip", "Stop and save") : KI18n.i18nc("@info:tooltip", "Start recording")
                     keys: bar.session?.shortcutText("record") ?? ""
                     enabled: !bar.busy
                     onClicked: bar.session.toggleRecording()
                 }
                 ToolButton {
                     icon.name: bar.session?.mode === Session.Paused ? "media-playback-start" : "media-playback-pause"
-                    tip: bar.session?.mode === Session.Paused ? "Resume" : "Pause"
+                    tip: bar.session?.mode === Session.Paused ? KI18n.i18nc("@info:tooltip", "Resume") : KI18n.i18nc("@info:tooltip", "Pause")
                     keys: bar.session?.shortcutText("pause") ?? ""
                     enabled: bar.recording
                     onClicked: bar.session.togglePause()
@@ -264,7 +270,7 @@ Item {
                     Layout.preferredWidth: Math.max(implicitWidth, timeMetrics.width)
                     Layout.leftMargin: 6
                     horizontalAlignment: Text.AlignHCenter
-                    text: bar.busy ? "Saving…" : (bar.session?.elapsed ?? "")
+                    text: bar.busy ? KI18n.i18nc("@info recording is being saved", "Saving…") : (bar.session?.elapsed ?? "")
                     font.features: { "tnum": 1 }
                     color: bar.session?.mode === Session.Recording ? "#da4453" : bar.textColor
                     TextMetrics { id: timeMetrics; text: "00:00"; font: timeLabel.font }
@@ -289,24 +295,24 @@ Item {
                     spacing: 0
 
                     ToolButton {
-                        icon.name: "configure"; tip: "Settings"
+                        icon.name: "configure"; tip: KI18n.i18nc("@info:tooltip", "Settings")
                         onClicked: bar.session.openSettings()
                     }
                     ToolButton {
-                        icon.name: "media-record"; tip: "Record this area"; keys: "Ctrl+R"
+                        icon.name: "media-record"; tip: KI18n.i18nc("@info:tooltip", "Record this area"); keys: KI18n.i18nc("@info:tooltip keyboard shortcut", "Ctrl+R")
                         onClicked: bar.session.record()
                     }
                     Separator { baseColor: bar.textColor }
                     ToolButton {
-                        icon.name: "document-save-as"; tip: "Save…"; keys: "Ctrl+S"
+                        icon.name: "document-save-as"; tip: KI18n.i18nc("@info:tooltip", "Save…"); keys: KI18n.i18nc("@info:tooltip keyboard shortcut", "Ctrl+S")
                         onClicked: bar.session.saveAs()
                     }
                     ToolButton {
-                        icon.name: "edit-copy"; tip: "Copy and close"; keys: "Enter, Esc"
+                        icon.name: "edit-copy"; tip: KI18n.i18nc("@info:tooltip", "Copy and close"); keys: KI18n.i18nc("@info:tooltip keyboard shortcut", "Enter, Esc")
                         onClicked: bar.session.copy()
                     }
                     ToolButton {
-                        icon.name: "dialog-close"; tip: "Close without copying"; keys: "Ctrl+Q"
+                        icon.name: "dialog-close"; tip: KI18n.i18nc("@info:tooltip", "Close without copying"); keys: KI18n.i18nc("@info:tooltip keyboard shortcut", "Ctrl+Q")
                         onClicked: bar.session.cancel()
                     }
                 }
@@ -319,7 +325,7 @@ Item {
 
                     ToolButton {
                         icon.name: "dialog-close"
-                        tip: bar.recording ? "Stop, save and close" : "Close"
+                        tip: bar.recording ? KI18n.i18nc("@info:tooltip", "Stop, save and close") : KI18n.i18nc("@info:tooltip", "Close")
                         onClicked: bar.session.cancel()
                     }
                 }

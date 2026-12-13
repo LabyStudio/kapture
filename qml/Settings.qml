@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Dialogs
@@ -5,12 +7,13 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.formcard as FormCard
 import org.kde.kirigamiaddons.delegates as Delegates
+import org.kde.ki18n
 
 // Kapture's settings, laid out like System Settings: pages in a sidebar on the
 // left, each page made of FormCard groups. Every change applies at once.
 QQC2.ApplicationWindow {
     id: window
-    title: "Settings"
+    title: KI18n.i18nc("@title:window", "Settings")
     width: 900
     height: 640
     minimumWidth: 720
@@ -18,7 +21,7 @@ QQC2.ApplicationWindow {
 
     // [{ value, text }] audio inputs; filled in by C++ when PipeWire answers.
     property var micDevices: []
-    // [{ label, keys }] for the global shortcuts; filled in by C++ on open.
+    // [{ label, keys: [string] }] for the global shortcuts; filled in by C++ on open.
     property var shortcuts: []
     property alias page: nav.currentIndex
     readonly property bool hasAudio: config.format === "mp4" || config.format === "webm"
@@ -29,11 +32,11 @@ QQC2.ApplicationWindow {
     }
 
     readonly property var pages: [
-        { name: "General", icon: "configure", sub: "Windows, colours" },
-        { name: "Screenshots", icon: "camera-photo", sub: "Saving, cursor, drawing" },
-        { name: "Recording", icon: "media-record", sub: "Saving, format, sound" },
-        { name: "Shortcuts", icon: "preferences-desktop-keyboard-shortcut", sub: "Global and overlay keys" },
-        { name: "About", icon: "help-about", sub: "Version and info" }
+        { name: KI18n.i18nc("@title settings page", "General"), icon: "configure", sub: KI18n.i18n("Windows, colours") },
+        { name: KI18n.i18nc("@title settings page", "Screenshots"), icon: "camera-photo", sub: KI18n.i18n("Saving, cursor, drawing") },
+        { name: KI18n.i18nc("@title settings page", "Recording"), icon: "media-record", sub: KI18n.i18n("Saving, format, sound") },
+        { name: KI18n.i18nc("@title settings page", "Shortcuts"), icon: "preferences-desktop-keyboard-shortcut", sub: KI18n.i18n("Global and overlay keys") },
+        { name: KI18n.i18nc("@title settings page", "About"), icon: "help-about", sub: KI18n.i18n("Version and info") }
     ]
 
     RowLayout {
@@ -77,17 +80,18 @@ QQC2.ApplicationWindow {
                     keyNavigationEnabled: true
                     focus: true
                     delegate: Delegates.RoundedItemDelegate {
+                        id: navItem
                         required property var modelData
                         required property int index
                         width: ListView.view.width
-                        icon.name: modelData.icon
-                        text: modelData.name
+                        icon.name: navItem.modelData.icon
+                        text: navItem.modelData.name
                         highlighted: ListView.isCurrentItem
-                        onClicked: nav.currentIndex = index
+                        onClicked: nav.currentIndex = navItem.index
                         contentItem: RowLayout {
                             spacing: Kirigami.Units.largeSpacing
                             Kirigami.Icon {
-                                source: modelData.icon
+                                source: navItem.modelData.icon
                                 implicitWidth: Kirigami.Units.iconSizes.smallMedium
                                 implicitHeight: Kirigami.Units.iconSizes.smallMedium
                             }
@@ -96,12 +100,12 @@ QQC2.ApplicationWindow {
                                 Layout.fillWidth: true
                                 QQC2.Label {
                                     Layout.fillWidth: true
-                                    text: modelData.name
+                                    text: navItem.modelData.name
                                     elide: Text.ElideRight
                                 }
                                 QQC2.Label {
                                     Layout.fillWidth: true
-                                    text: modelData.sub
+                                    text: navItem.modelData.sub
                                     elide: Text.ElideRight
                                     font: Kirigami.Theme.smallFont
                                     opacity: 0.7
@@ -123,20 +127,20 @@ QQC2.ApplicationWindow {
 
             // General ---------------------------------------------------
             FormCard.FormCardPage {
-                PageTitle { text: "General"; sub: "For screenshots and recordings alike." }
+                PageTitle { text: KI18n.i18nc("@title settings page", "General"); sub: KI18n.i18n("For screenshots and recordings alike.") }
 
-                FormCard.FormHeader { title: "Windows" }
+                FormCard.FormHeader { title: KI18n.i18nc("@title:group", "Windows") }
                 FormCard.FormCard {
                     FormCard.FormSwitchDelegate {
                         icon.name: "window"
-                        text: "Leave out the title bar"
-                        description: "A selected window is captured without its title bar and borders. Recordings then keep the window's position from when you start; moving the window during a recording is not followed."
+                        text: KI18n.i18n("Leave out the title bar")
+                        description: KI18n.i18n("A selected window is captured without its title bar and borders. Recordings then keep the window's position from when you start; moving the window during a recording is not followed.")
                         checked: !config.windowFrame
                         onToggled: config.windowFrame = !checked
                     }
                 }
 
-                FormCard.FormHeader { title: "Appearance" }
+                FormCard.FormHeader { title: KI18n.i18nc("@title:group", "Appearance") }
                 FormCard.FormCard {
                     FormCard.AbstractFormDelegate {
                         background: null
@@ -152,13 +156,13 @@ QQC2.ApplicationWindow {
                                 ColumnLayout {
                                     spacing: 0
                                     Layout.fillWidth: true
-                                    QQC2.Label { text: "Selection colour" }
+                                    QQC2.Label { text: KI18n.i18n("Selection colour") }
                                     QQC2.Label {
                                         Layout.fillWidth: true
                                         wrapMode: Text.Wrap
                                         font: Kirigami.Theme.smallFont
                                         color: Kirigami.Theme.disabledTextColor
-                                        text: "The outline and handles of the selected area. The system accent colour follows your Plasma colours."
+                                        text: KI18n.i18n("The outline and handles of the selected area. The system accent colour follows your Plasma colours.")
                                     }
                                 }
                             }
@@ -170,17 +174,18 @@ QQC2.ApplicationWindow {
                                     // "" = system accent; then Plasma's accent colours and white.
                                     model: ["", "#e93a9a", "#e93d58", "#e9643a", "#e8cb2d", "#3dd425", "#00d3b8", "#3daee9", "#b875dc", "#926ee4", "#ffffff"]
                                     delegate: Swatch {
+                                        id: outlineSwatch
                                         required property string modelData
                                         fill: modelData === "" ? systemAccent : modelData
                                         current: modelData === "" ? config.outlineColor === ""
                                             : config.outlineColor !== "" && Qt.colorEqual(config.outlineColor, modelData)
                                         symbol: modelData === "" ? "start-here-kde-plasma-symbolic" : ""
-                                        tip: modelData === "" ? "System accent colour (default)" : ""
-                                        onClicked: config.outlineColor = modelData
+                                        tip: modelData === "" ? KI18n.i18n("System accent colour (default)") : ""
+                                        onClicked: config.outlineColor = outlineSwatch.modelData
                                     }
                                 }
                                 QQC2.Button {
-                                    text: "Custom…"
+                                    text: KI18n.i18nc("@action:button custom colour", "Custom…")
                                     icon.name: "color-picker"
                                     onClicked: {
                                         outlineDialog.selectedColor = config.outlineColor !== "" ? config.outlineColor : systemAccent;
@@ -193,57 +198,57 @@ QQC2.ApplicationWindow {
                 }
                 ColorDialog {
                     id: outlineDialog
-                    title: "Selection colour"
+                    title: KI18n.i18nc("@title:window", "Selection colour")
                     onAccepted: config.outlineColor = selectedColor.toString()
                 }
             }
 
             // Screenshots -----------------------------------------------
             FormCard.FormCardPage {
-                PageTitle { text: "Screenshots"; sub: "How screenshots are taken and saved." }
+                PageTitle { text: KI18n.i18nc("@title settings page", "Screenshots"); sub: KI18n.i18n("How screenshots are taken and saved.") }
 
-                FormCard.FormHeader { title: "Saving" }
+                FormCard.FormHeader { title: KI18n.i18nc("@title:group", "Saving") }
                 FormCard.FormCard {
                     FormCard.FormFolderDelegate {
-                        label: "Folder"
+                        label: KI18n.i18n("Folder")
                         icon.name: "folder-pictures"
-                        description: "Where the save dialog starts for screenshots."
+                        description: KI18n.i18n("Where the save dialog starts for screenshots.")
                         currentFolder: "file://" + config.screenshotDir
                         onAccepted: config.screenshotDir = config.urlToPath(selectedFolder)
                     }
                     FormCard.FormDelegateSeparator {}
                     FormCard.FormTextFieldDelegate {
-                        label: "File name"
+                        label: KI18n.i18n("File name")
                         text: config.screenshotPattern
                         onTextEdited: if (text.length > 0) config.screenshotPattern = text
                     }
                     FormCard.FormTextDelegate {
                         icon.name: "document-preview"
-                        text: (config.screenshotPattern, config.newFileName(false)) + ".png"
-                        description: "yyyy MM dd HH mm ss become the date and time; text in 'single quotes' stays as it is."
+                        text: config.previewFileName(config.screenshotPattern, false) + ".png"
+                        description: KI18n.i18n("yyyy MM dd HH mm ss become the date and time; text in 'single quotes' stays as it is.")
                     }
                 }
 
-                FormCard.FormHeader { title: "Capture" }
+                FormCard.FormHeader { title: KI18n.i18nc("@title:group", "Capture") }
                 FormCard.FormCard {
                     FormCard.FormSwitchDelegate {
                         icon.name: "input-mouse"
-                        text: "Include the mouse cursor"
-                        description: "Applies from the next screenshot."
+                        text: KI18n.i18n("Include the mouse cursor")
+                        description: KI18n.i18n("Applies from the next screenshot.")
                         checked: config.screenshotCursor
                         onToggled: config.screenshotCursor = checked
                     }
                     FormCard.FormDelegateSeparator {}
                     FormCard.FormSwitchDelegate {
                         icon.name: "edit-copy"
-                        text: "Also copy when saving"
-                        description: "Saving a screenshot also puts it on the clipboard. Esc and Enter always copy."
+                        text: KI18n.i18n("Also copy when saving")
+                        description: KI18n.i18n("Saving a screenshot also puts it on the clipboard. Esc and Enter always copy.")
                         checked: config.copyOnSave
                         onToggled: config.copyOnSave = checked
                     }
                 }
 
-                FormCard.FormHeader { title: "Drawing" }
+                FormCard.FormHeader { title: KI18n.i18nc("@title:group", "Drawing") }
                 FormCard.FormCard {
                     FormCard.AbstractFormDelegate {
                         background: null
@@ -254,14 +259,15 @@ QQC2.ApplicationWindow {
                                 implicitWidth: Kirigami.Units.iconSizes.smallMedium
                                 implicitHeight: Kirigami.Units.iconSizes.smallMedium
                             }
-                            QQC2.Label { text: "Colour"; Layout.fillWidth: true }
+                            QQC2.Label { text: KI18n.i18n("Colour"); Layout.fillWidth: true }
                             Repeater {
                                 model: ["#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#0a84ff", "#af52de", "#ffffff", "#000000"]
                                 delegate: Swatch {
+                                    id: penSwatch
                                     required property string modelData
                                     fill: modelData
                                     current: Qt.colorEqual(config.penColor, modelData)
-                                    onClicked: config.penColor = modelData
+                                    onClicked: config.penColor = penSwatch.modelData
                                 }
                             }
                         }
@@ -269,8 +275,8 @@ QQC2.ApplicationWindow {
                     FormCard.FormDelegateSeparator {}
                     ComboRow {
                         iconName: "draw-freehand"
-                        label: "Line width"
-                        model: [{ text: "Thin", value: 2 }, { text: "Medium", value: 4 }, { text: "Thick", value: 8 }]
+                        label: KI18n.i18n("Line width")
+                        model: [{ text: KI18n.i18nc("@item:inlistbox line width", "Thin"), value: 2 }, { text: KI18n.i18nc("@item:inlistbox line width", "Medium"), value: 4 }, { text: KI18n.i18nc("@item:inlistbox line width", "Thick"), value: 8 }]
                         current: config.penWidth
                         onPicked: value => config.penWidth = value
                     }
@@ -279,63 +285,64 @@ QQC2.ApplicationWindow {
 
             // Recording -------------------------------------------------
             FormCard.FormCardPage {
-                PageTitle { text: "Recording"; sub: "Changes apply from the next recording." }
+                PageTitle { text: KI18n.i18nc("@title settings page", "Recording"); sub: KI18n.i18n("Changes apply from the next recording.") }
 
-                FormCard.FormHeader { title: "Saving" }
+                FormCard.FormHeader { title: KI18n.i18nc("@title:group", "Saving") }
                 FormCard.FormCard {
                     FormCard.FormFolderDelegate {
-                        label: "Folder"
+                        label: KI18n.i18n("Folder")
                         icon.name: "folder-videos"
-                        description: "Where the save dialog starts for recordings."
+                        description: KI18n.i18n("Where the save dialog starts for recordings.")
                         currentFolder: "file://" + config.recordingDir
                         onAccepted: config.recordingDir = config.urlToPath(selectedFolder)
                     }
                     FormCard.FormDelegateSeparator {}
                     FormCard.FormTextFieldDelegate {
-                        label: "File name"
+                        label: KI18n.i18n("File name")
                         text: config.recordingPattern
                         onTextEdited: if (text.length > 0) config.recordingPattern = text
                     }
                     FormCard.FormTextDelegate {
                         icon.name: "document-preview"
-                        text: (config.recordingPattern, config.newFileName(true)) + "." + config.format
-                        description: "yyyy MM dd HH mm ss become the date and time; text in 'single quotes' stays as it is."
+                        text: config.previewFileName(config.recordingPattern, true) + "." + config.format
+                        description: KI18n.i18n("yyyy MM dd HH mm ss become the date and time; text in 'single quotes' stays as it is.")
                     }
                 }
 
-                FormCard.FormHeader { title: "Format" }
+                FormCard.FormHeader { title: KI18n.i18nc("@title:group", "Format") }
                 FormCard.FormCard {
                     Repeater {
                         model: [
-                            { value: "mp4", text: "MP4", description: "H.264, encoded on the graphics card. Small files that play everywhere." },
-                            { value: "webm", text: "WebM", description: "VP9, encoded on the CPU. Smaller files, more CPU load." },
-                            { value: "gif", text: "GIF", description: "For chats and docs. No sound, at most 30 fps, large files." },
-                            { value: "webp", text: "Animated WebP", description: "No sound, at most 30 fps, much smaller than GIF." }
+                            { value: "mp4", text: "MP4", description: KI18n.i18n("H.264, encoded on the graphics card. Small files that play everywhere.") },
+                            { value: "webm", text: "WebM", description: KI18n.i18n("VP9, encoded on the CPU. Smaller files, more CPU load.") },
+                            { value: "gif", text: "GIF", description: KI18n.i18n("For chats and docs. No sound, at most 30 fps, large files.") },
+                            { value: "webp", text: KI18n.i18n("Animated WebP"), description: KI18n.i18n("No sound, at most 30 fps, much smaller than GIF.") }
                         ]
                         delegate: FormCard.FormRadioDelegate {
+                            id: formatItem
                             required property var modelData
                             text: modelData.text
                             description: modelData.description
                             checked: config.format === modelData.value
-                            onToggled: if (checked) config.format = modelData.value
+                            onToggled: if (checked) config.format = formatItem.modelData.value
                         }
                     }
                 }
 
-                FormCard.FormHeader { title: "Video" }
+                FormCard.FormHeader { title: KI18n.i18nc("@title:group", "Video") }
                 FormCard.FormCard {
                     ComboRow {
                         iconName: "speedometer"
-                        label: "Frame rate"
-                        description: config.format === "gif" || config.format === "webp" ? "GIF and WebP are limited to 30 fps." : ""
-                        model: [{ text: "24 fps", value: 24 }, { text: "30 fps", value: 30 }, { text: "60 fps", value: 60 }, { text: "120 fps", value: 120 }]
+                        label: KI18n.i18n("Frame rate")
+                        description: config.format === "gif" || config.format === "webp" ? KI18n.i18n("GIF and WebP are limited to 30 fps.") : ""
+                        model: [24, 30, 60, 120].map(f => ({ text: KI18n.i18nc("@item:inlistbox frame rate", "%1 fps", f), value: f }))
                         current: config.fps
                         onPicked: value => config.fps = value
                     }
                     FormCard.FormDelegateSeparator {}
                     FormCard.FormSliderDelegate {
-                        label: "Quality"
-                        valueText: config.quality + " %"
+                        label: KI18n.i18n("Quality")
+                        valueText: KI18n.i18nc("@label percentage", "%1 %", config.quality)
                         from: 0; to: 100; stepSize: 5
                         value: config.quality
                         onMoved: config.quality = value
@@ -343,18 +350,18 @@ QQC2.ApplicationWindow {
                     FormCard.FormDelegateSeparator {}
                     FormCard.FormSwitchDelegate {
                         icon.name: "input-mouse"
-                        text: "Include the mouse cursor"
+                        text: KI18n.i18n("Include the mouse cursor")
                         checked: config.recordCursor
                         onToggled: config.recordCursor = checked
                     }
                 }
 
-                FormCard.FormHeader { title: "Sound" }
+                FormCard.FormHeader { title: KI18n.i18nc("@title:group", "Sound") }
                 FormCard.FormCard {
                     FormCard.FormSwitchDelegate {
                         icon.name: "audio-speakers-symbolic"
-                        text: "Record system sound"
-                        description: window.hasAudio ? "Everything you hear: games, videos, calls." : "Not available for GIF and WebP."
+                        text: KI18n.i18n("Record system sound")
+                        description: window.hasAudio ? KI18n.i18n("Everything you hear: games, videos, calls.") : KI18n.i18n("Not available for GIF and WebP.")
                         enabled: window.hasAudio
                         checked: config.systemAudio && window.hasAudio
                         onToggled: config.systemAudio = checked
@@ -362,8 +369,8 @@ QQC2.ApplicationWindow {
                     FormCard.FormDelegateSeparator {}
                     FormCard.FormSwitchDelegate {
                         icon.name: "audio-input-microphone"
-                        text: "Record the microphone"
-                        description: window.hasAudio ? "Your voice, from the microphone chosen below." : "Not available for GIF and WebP."
+                        text: KI18n.i18n("Record the microphone")
+                        description: window.hasAudio ? KI18n.i18n("Your voice, from the microphone chosen below.") : KI18n.i18n("Not available for GIF and WebP.")
                         enabled: window.hasAudio
                         checked: config.microphone && window.hasAudio
                         onToggled: config.microphone = checked
@@ -372,9 +379,9 @@ QQC2.ApplicationWindow {
                     ComboRow {
                         enabled: window.hasAudio && config.microphone
                         iconName: "audio-input-microphone-symbolic"
-                        label: "Microphone"
-                        description: "The input device to record."
-                        model: [{ text: "System default", value: "" }].concat(window.micDevices)
+                        label: KI18n.i18n("Microphone")
+                        description: KI18n.i18n("The input device to record.")
+                        model: [{ text: KI18n.i18nc("@item:inlistbox microphone", "System default"), value: "" }].concat(window.micDevices)
                         current: config.micDevice
                         onPicked: value => config.micDevice = value
                     }
@@ -383,49 +390,52 @@ QQC2.ApplicationWindow {
 
             // Shortcuts -------------------------------------------------
             FormCard.FormCardPage {
-                PageTitle { text: "Shortcuts"; sub: "Global shortcuts work everywhere, also in games." }
+                PageTitle { text: KI18n.i18nc("@title settings page", "Shortcuts"); sub: KI18n.i18n("Global shortcuts work everywhere, also in games.") }
 
-                FormCard.FormHeader { title: "Global" }
+                FormCard.FormHeader { title: KI18n.i18nc("@title:group", "Global") }
                 FormCard.FormCard {
                     Repeater {
                         model: window.shortcuts
                         delegate: ColumnLayout {
+                            id: shortcutItem
                             required property var modelData
                             required property int index
                             Layout.fillWidth: true
                             spacing: 0
-                            FormCard.FormDelegateSeparator { visible: index > 0 }
-                            KeyRow { label: modelData.label; keys: modelData.keys }
+                            FormCard.FormDelegateSeparator { visible: shortcutItem.index > 0 }
+                            KeyRow { label: shortcutItem.modelData.label; keys: shortcutItem.modelData.keys }
                         }
                     }
                     FormCard.FormDelegateSeparator {}
                     FormCard.FormButtonDelegate {
                         icon.name: "preferences-desktop-keyboard-shortcut"
-                        text: "Change in System Settings…"
+                        text: KI18n.i18nc("@action:button", "Change in System Settings…")
                         onClicked: config.openShortcutSettings()
                     }
                 }
 
-                FormCard.FormHeader { title: "In the screenshot overlay" }
+                FormCard.FormHeader { title: KI18n.i18nc("@title:group", "In the screenshot overlay") }
                 FormCard.FormCard {
                     Repeater {
                         model: [
-                            { label: "Copy and close", keys: "Esc, Enter, double-click" },
-                            { label: "Save…", keys: "Ctrl+S" },
-                            { label: "Record the selection", keys: "Ctrl+R" },
-                            { label: "Close without copying", keys: "Ctrl+Q" },
-                            { label: "Pen, arrow, rectangle, text, pixelate", keys: "P, A, R, T, X" },
-                            { label: "Undo / redo", keys: "Ctrl+Z / Ctrl+Shift+Z" },
-                            { label: "Move the selection (Shift: resize)", keys: "Arrow keys" },
-                            { label: "Start over", keys: "Right click" }
+                            { label: KI18n.i18n("Copy and close"), keys: [KI18n.i18nc("@info keyboard shortcut", "Esc"), KI18n.i18nc("@info keyboard shortcut", "Enter"), KI18n.i18nc("@info mouse action", "double-click")] },
+                            { label: KI18n.i18n("Save…"), keys: [KI18n.i18nc("@info keyboard shortcut", "Ctrl+S")] },
+                            { label: KI18n.i18n("Record the selection"), keys: [KI18n.i18nc("@info keyboard shortcut", "Ctrl+R")] },
+                            { label: KI18n.i18n("Close without copying"), keys: [KI18n.i18nc("@info keyboard shortcut", "Ctrl+Q")] },
+                            // The tool keys are letters on the keyboard; they do not change with the language.
+                            { label: KI18n.i18n("Pen, arrow, rectangle, text, pixelate"), keys: ["P", "A", "R", "T", "X"] },
+                            { label: KI18n.i18n("Undo / redo"), keys: [KI18n.i18nc("@info keyboard shortcut", "Ctrl+Z / Ctrl+Shift+Z")] },
+                            { label: KI18n.i18n("Move the selection (Shift: resize)"), keys: [KI18n.i18nc("@info keyboard shortcut", "Arrow keys")] },
+                            { label: KI18n.i18n("Start over"), keys: [KI18n.i18nc("@info mouse action", "Right click")] }
                         ]
                         delegate: ColumnLayout {
+                            id: overlayKeyItem
                             required property var modelData
                             required property int index
                             Layout.fillWidth: true
                             spacing: 0
-                            FormCard.FormDelegateSeparator { visible: index > 0 }
-                            KeyRow { label: modelData.label; keys: modelData.keys }
+                            FormCard.FormDelegateSeparator { visible: overlayKeyItem.index > 0 }
+                            KeyRow { label: overlayKeyItem.modelData.label; keys: overlayKeyItem.modelData.keys }
                         }
                     }
                 }
@@ -446,11 +456,11 @@ QQC2.ApplicationWindow {
                             }
                             ColumnLayout {
                                 spacing: Kirigami.Units.smallSpacing
-                                Kirigami.Heading { text: "Kapture " + Qt.application.version; level: 1 }
+                                Kirigami.Heading { text: KI18n.i18nc("@title app name and version", "Kapture %1", Qt.application.version); level: 1 }
                                 QQC2.Label {
                                     Layout.fillWidth: true
                                     wrapMode: Text.Wrap
-                                    text: "Fast screenshots and screen recordings for KDE Plasma."
+                                    text: KI18n.i18n("Fast screenshots and screen recordings for KDE Plasma.")
                                 }
                             }
                         }
@@ -458,7 +468,7 @@ QQC2.ApplicationWindow {
                     FormCard.FormDelegateSeparator {}
                     FormCard.FormTextDelegate {
                         icon.name: "folder-text"
-                        text: "Settings file"
+                        text: KI18n.i18n("Settings file")
                         description: "~/.config/kapture/kapture.conf"
                     }
                 }
@@ -562,23 +572,26 @@ QQC2.ApplicationWindow {
             cursorShape: Qt.PointingHandCursor
             onClicked: sw.clicked()
         }
-        QQC2.ToolTip.visible: tip.length > 0 && swArea.containsMouse
+        QQC2.ToolTip.visible: sw.tip.length > 0 && swArea.containsMouse
         QQC2.ToolTip.delay: 350
-        QQC2.ToolTip.text: tip
+        QQC2.ToolTip.text: sw.tip
     }
 
     // One shortcut: what it does on the left, its keys as key caps on the right.
     component KeyRow: FormCard.AbstractFormDelegate {
+        id: keyRow
         property string label
-        property string keys
+        property list<string> keys
+        readonly property bool unset: keys.length === 0
         background: null
         Layout.fillWidth: true
         contentItem: RowLayout {
             spacing: Kirigami.Units.largeSpacing
-            QQC2.Label { text: label; Layout.fillWidth: true; elide: Text.ElideRight }
+            QQC2.Label { text: keyRow.label; Layout.fillWidth: true; elide: Text.ElideRight }
             Repeater {
-                model: keys.length > 0 ? keys.split(", ") : ["Not set"]
+                model: keyRow.unset ? [KI18n.i18nc("@info no shortcut assigned", "Not set")] : keyRow.keys
                 delegate: Rectangle {
+                    id: cap
                     required property string modelData
                     implicitWidth: capLabel.implicitWidth + Kirigami.Units.largeSpacing * 2
                     implicitHeight: capLabel.implicitHeight + Kirigami.Units.smallSpacing * 2
@@ -589,9 +602,9 @@ QQC2.ApplicationWindow {
                     QQC2.Label {
                         id: capLabel
                         anchors.centerIn: parent
-                        text: parent.modelData
+                        text: cap.modelData
                         font: Kirigami.Theme.smallFont
-                        opacity: parent.modelData === "Not set" ? 0.6 : 1
+                        opacity: keyRow.unset ? 0.6 : 1
                     }
                 }
             }

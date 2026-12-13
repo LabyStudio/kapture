@@ -1,6 +1,9 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 import Kapture
 
 // One monitor's part of a Kapture session. All session geometry is global;
@@ -269,6 +272,6 @@ Item {
         }
         QQC2.ToolTip.visible: gripArea.containsMouse && !gripArea.pressed
         QQC2.ToolTip.delay: 350
-        QQC2.ToolTip.text: "Drag to move"
+        QQC2.ToolTip.text: KI18n.i18nc("@info:tooltip", "Drag to move")
     }
 }

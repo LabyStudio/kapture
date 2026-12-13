@@ -1,5 +1,7 @@
 #include "kapture.h"
 
+#include <KLocalizedString>
+
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDBusConnection>
@@ -18,6 +20,9 @@ int main(int argc, char **argv)
     QApplication::setApplicationVersion(QStringLiteral(KAPTURE_VERSION));
     QApplication::setDesktopFileName(QStringLiteral("de.labystudio.kapture"));
     QApplication app(argc, argv);
+    // Before any QML engine or translated string: i18n() and the QML side
+    // look up translations in this domain.
+    KLocalizedString::setApplicationDomain("kapture");
     // Breeze for the QML controls, like every KDE app. Without this Kapture
     // falls back to Qt's plain style whenever the session does not export
     // QT_QUICK_CONTROLS_STYLE (e.g. when started by systemd or autostart).
@@ -26,18 +31,18 @@ int main(int argc, char **argv)
     QApplication::setQuitOnLastWindowClosed(false);
 
     QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("Screenshots and screen recordings for KDE Plasma"));
+    parser.setApplicationDescription(i18n("Screenshots and screen recordings for KDE Plasma"));
     parser.addHelpOption();
     parser.addVersionOption();
     const QList<std::pair<QString, QString>> modes{
-        {QStringLiteral("region"), QStringLiteral("Select a region or window (default)")},
-        {QStringLiteral("fullscreen"), QStringLiteral("Select the screen under the cursor")},
-        {QStringLiteral("active-window"), QStringLiteral("Select the active window")},
-        {QStringLiteral("window-under-cursor"), QStringLiteral("Select the window under the cursor")},
-        {QStringLiteral("record"), QStringLiteral("Start or stop a recording")},
-        {QStringLiteral("settings"), QStringLiteral("Open the settings")},
-        {QStringLiteral("daemon"), QStringLiteral("Only start in the background")},
-        {QStringLiteral("quit"), QStringLiteral("Stop the running instance")},
+        {QStringLiteral("region"), i18n("Select a region or window (default)")},
+        {QStringLiteral("fullscreen"), i18n("Select the screen under the cursor")},
+        {QStringLiteral("active-window"), i18n("Select the active window")},
+        {QStringLiteral("window-under-cursor"), i18n("Select the window under the cursor")},
+        {QStringLiteral("record"), i18n("Start or stop a recording")},
+        {QStringLiteral("settings"), i18n("Open the settings")},
+        {QStringLiteral("daemon"), i18n("Only start in the background")},
+        {QStringLiteral("quit"), i18n("Stop the running instance")},
     };
     for (const auto &[name, help] : modes)
         parser.addOption(QCommandLineOption(name, help));

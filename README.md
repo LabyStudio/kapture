@@ -6,13 +6,13 @@ Fast screenshots and screen recordings for KDE Plasma 6 on Wayland.
 
 - KDE Plasma 6 on Wayland (KWin). X11 and other desktops are not supported: Kapture relies on
   KWin's screenshot and screencast interfaces.
-- Qt 6.6+, KDE Frameworks 6 (KGlobalAccel, KNotifications, Kirigami), Kirigami Addons,
+- Qt 6.6+, KDE Frameworks 6 (KGlobalAccel, KNotifications, KI18n 6.21+, Kirigami), Kirigami Addons,
   qqc2-desktop-style, layer-shell-qt, KWayland, KPipeWire, plasma-wayland-protocols.
 - PipeWire with WirePlumber, and its command-line tools (`pw-dump`, `pw-metadata`; on Debian
   and Ubuntu in `pipewire-bin`) for choosing a microphone.
 - Developed and tested on Arch Linux. Hardware video encoding uses VAAPI when a driver is
   installed (Mesa for AMD, `intel-media-driver` for Intel); otherwise the CPU encodes.
-- The interface is English only; there are no translations yet.
+- The interface is translatable (KI18n, translation domain `kapture`); no translations are shipped yet.
 
 ## Usage
 

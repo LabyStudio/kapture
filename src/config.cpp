@@ -33,8 +33,13 @@ QString Config::defaultDir(const char *base, const char *sub)
 
 QString Config::newFileName(bool recording) const
 {
+    return previewFileName(recording ? recordingPattern() : screenshotPattern(), recording);
+}
+
+QString Config::previewFileName(const QString &pattern, bool recording) const
+{
     // The pattern is a QDateTime format; quoted text stays literal.
-    QString name = QDateTime::currentDateTime().toString(recording ? recordingPattern() : screenshotPattern());
+    QString name = QDateTime::currentDateTime().toString(pattern);
     name.replace(QLatin1Char('/'), QLatin1Char('_'));
     return name.isEmpty() ? (recording ? QStringLiteral("Recording") : QStringLiteral("Screenshot")) : name;
 }

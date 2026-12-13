@@ -7,7 +7,7 @@ pkgdesc="Fast screenshots and screen recordings for KDE Plasma (Wayland)"
 arch=('x86_64')
 url="https://github.com/LabyStudio/kapture"
 license=('MIT')
-depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'kwin' 'kglobalaccel' 'knotifications' 'kirigami' 'kirigami-addons'
+depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'kwin' 'kglobalaccel' 'knotifications' 'ki18n' 'kirigami' 'kirigami-addons'
          'qqc2-desktop-style' 'layer-shell-qt' 'kwayland' 'kpipewire' 'pipewire')
 optdepends=('libva-mesa-driver: hardware video encoding on AMD'
             'intel-media-driver: hardware video encoding on Intel')

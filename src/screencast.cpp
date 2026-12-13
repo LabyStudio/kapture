@@ -1,5 +1,7 @@
 #include "screencast.h"
 
+#include <KLocalizedString>
+
 #include <wayland-client-protocol.h>
 
 ScreencastStream::ScreencastStream(::zkde_screencast_stream_unstable_v1 *stream, QObject *parent)
@@ -49,11 +51,11 @@ Screencast::~Screencast()
 ScreencastStream *Screencast::streamRegion(const QRect &region, qreal scale, Pointer pointer, QObject *parent, QString *error)
 {
     if (!isActive()) {
-        *error = QStringLiteral("KWin's screencast interface is not available. Is Kapture's desktop file installed?");
+        *error = i18n("KWin's screencast interface is not available. Is Kapture's desktop file installed?");
         return nullptr;
     }
     if (QtWayland::zkde_screencast_unstable_v1::version() < 3) {
-        *error = QStringLiteral("This KWin cannot record a region.");
+        *error = i18n("This KWin cannot record a region.");
         return nullptr;
     }
     auto *s = stream_region(region.x(), region.y(), region.width(), region.height(), wl_fixed_from_double(scale), pointer);
@@ -63,7 +65,7 @@ ScreencastStream *Screencast::streamRegion(const QRect &region, qreal scale, Poi
 ScreencastStream *Screencast::streamWindow(const QString &uuid, Pointer pointer, QObject *parent, QString *error)
 {
     if (!isActive()) {
-        *error = QStringLiteral("KWin's screencast interface is not available. Is Kapture's desktop file installed?");
+        *error = i18n("KWin's screencast interface is not available. Is Kapture's desktop file installed?");
         return nullptr;
     }
     return new ScreencastStream(stream_window(uuid, pointer), parent);

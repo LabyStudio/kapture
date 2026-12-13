@@ -8,7 +8,9 @@ import org.kde.kirigami as Kirigami
 QQC2.AbstractButton {
     id: toggle
     property bool on
-    property string label
+    // The whole label in each state, e.g. "Sound on" / "Sound off".
+    property string textOn
+    property string textOff
     property string iconOn
 
     focusPolicy: Qt.NoFocus
@@ -59,11 +61,11 @@ QQC2.AbstractButton {
             QQC2.Label {
                 id: stateLabel
                 anchors.verticalCenter: parent.verticalCenter
-                // As wide as the longer of "on"/"off", so the button never changes size.
+                // As wide as the longer of the two labels, so the button never changes size.
                 width: Math.ceil(Math.max(onText.advanceWidth, offText.advanceWidth))
-                TextMetrics { id: onText; font: stateLabel.font; text: toggle.label + " on" }
-                TextMetrics { id: offText; font: stateLabel.font; text: toggle.label + " off" }
-                text: toggle.label + (toggle.on ? " on" : " off")
+                TextMetrics { id: onText; font: stateLabel.font; text: toggle.textOn }
+                TextMetrics { id: offText; font: stateLabel.font; text: toggle.textOff }
+                text: toggle.on ? toggle.textOn : toggle.textOff
                 color: toggle.on ? toggle.fg : Kirigami.Theme.disabledTextColor
             }
         }

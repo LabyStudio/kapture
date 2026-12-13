@@ -7,6 +7,8 @@
 #include "windows.h"
 
 #include <KGlobalAccel>
+#include <KLocalizedQmlContext>
+#include <KLocalizedString>
 #include <KNotification>
 
 #include <QMouseEvent>
@@ -65,6 +67,8 @@ Kapture::Kapture(QObject *parent)
     , m_config(new Config(this))
     , m_windows(new WindowList(this))
 {
+    // i18n() and friends for QML (KI18n.i18n() with "import org.kde.ki18n").
+    KLocalization::setupLocalizedContext(&m_engine);
     m_engine.rootContext()->setContextProperty(QStringLiteral("config"), m_config);
     m_windows->setIncludeFrame(m_config->windowFrame());
     connect(m_config, &Config::changed, this, [this]() {
@@ -199,15 +203,15 @@ void Kapture::setupShortcuts()
         connect(a, &QAction::triggered, this, slot);
         m_actions.insert(QLatin1String(id), a);
     };
-    add("region", QStringLiteral("Capture a region or window"), {Qt::Key_Print, Qt::META | Qt::SHIFT | Qt::Key_S, Qt::META | Qt::SHIFT | Qt::Key_Print},
+    add("region", i18n("Capture a region or window"), {Qt::Key_Print, Qt::META | Qt::SHIFT | Qt::Key_S, Qt::META | Qt::SHIFT | Qt::Key_Print},
         &Kapture::Region);
-    add("fullscreen", QStringLiteral("Capture the screen under the cursor"), {Qt::SHIFT | Qt::Key_Print}, &Kapture::FullScreen);
-    add("activewindow", QStringLiteral("Capture the active window"), {Qt::META | Qt::Key_Print}, &Kapture::ActiveWindow);
-    add("windowundercursor", QStringLiteral("Capture the window under the cursor"), {Qt::META | Qt::CTRL | Qt::Key_Print},
+    add("fullscreen", i18n("Capture the screen under the cursor"), {Qt::SHIFT | Qt::Key_Print}, &Kapture::FullScreen);
+    add("activewindow", i18n("Capture the active window"), {Qt::META | Qt::Key_Print}, &Kapture::ActiveWindow);
+    add("windowundercursor", i18n("Capture the window under the cursor"), {Qt::META | Qt::CTRL | Qt::Key_Print},
         &Kapture::WindowUnderCursor);
-    add("record", QStringLiteral("Start or stop recording"), {Qt::META | Qt::SHIFT | Qt::Key_R, Qt::META | Qt::Key_R},
+    add("record", i18n("Start or stop recording"), {Qt::META | Qt::SHIFT | Qt::Key_R, Qt::META | Qt::Key_R},
         &Kapture::ToggleRecording);
-    add("pause", QStringLiteral("Pause or resume recording"), {Qt::META | Qt::SHIFT | Qt::Key_P}, &Kapture::TogglePause);
+    add("pause", i18n("Pause or resume recording"), {Qt::META | Qt::SHIFT | Qt::Key_P}, &Kapture::TogglePause);
 }
 
 QString Kapture::shortcutText(const QString &action) const
@@ -353,7 +357,7 @@ void Kapture::capture(Session::Start start, bool record)
         m_capturing = false;
         qCInfo(lcKapture) << "screens captured after" << timer.elapsed() << "ms";
         if (images.isEmpty()) {
-            notifyError(QStringLiteral("Could not capture the screen. KWin refused the screenshot; is Kapture's desktop file installed?"));
+            notifyError(i18n("Could not capture the screen. KWin refused the screenshot; is Kapture's desktop file installed?"));
             return;
         }
         auto *session = new Session(this, images, this);
@@ -391,19 +395,19 @@ void Kapture::saveImage(const QImage &image)
             if (ok)
                 notifySaved(path, image);
             else
-                notifyError(QStringLiteral("Could not save %1").arg(path));
+                notifyError(i18n("Could not save %1", path));
         });
     });
 }
 
 void Kapture::saveImageAs(const QImage &image)
 {
-    auto *dlg = new QFileDialog(nullptr, QStringLiteral("Save Screenshot"),
+    auto *dlg = new QFileDialog(nullptr, i18n("Save Screenshot"),
                                 QStringLiteral("%1/%2.png").arg(m_config->screenshotDir(), m_config->newFileName()));
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     dlg->setAcceptMode(QFileDialog::AcceptSave);
-    dlg->setNameFilters({QStringLiteral("PNG image (*.png)"), QStringLiteral("JPEG image (*.jpg *.jpeg)"),
-                         QStringLiteral("WebP image (*.webp)")});
+    dlg->setNameFilters({i18n("PNG image (*.png)"), i18n("JPEG image (*.jpg *.jpeg)"),
+                         i18n("WebP image (*.webp)")});
     dlg->setDefaultSuffix(QStringLiteral("png"));
     connect(dlg, &QFileDialog::fileSelected, this, [this, image](const QString &path) {
         QThreadPool::globalInstance()->start([this, image, path]() {
@@ -412,7 +416,7 @@ void Kapture::saveImageAs(const QImage &image)
                 if (ok)
                     notifySaved(path, image);
                 else
-                    notifyError(QStringLiteral("Could not save %1").arg(path));
+                    notifyError(i18n("Could not save %1", path));
             });
         });
     });
@@ -427,16 +431,16 @@ void Kapture::saveRecording(const QString &tempFile, QObject *context, std::func
         const QString path = m_testSaveTo + QLatin1Char('.') + ext;
         m_testSaveTo.clear();
         QFile::remove(path);
-        QFile::rename(tempFile, path) ? notifySaved(path, {}) : notifyError(QStringLiteral("Could not save %1").arg(path));
+        QFile::rename(tempFile, path) ? notifySaved(path, {}) : notifyError(i18n("Could not save %1", path));
         QMetaObject::invokeMethod(context, [done = std::move(done)]() { done(); }, Qt::QueuedConnection);
         return;
     }
 #endif
-    auto *dlg = new QFileDialog(nullptr, QStringLiteral("Save Recording"),
+    auto *dlg = new QFileDialog(nullptr, i18n("Save Recording"),
                                 QStringLiteral("%1/%2.%3").arg(m_config->recordingDir(), m_config->newFileName(true), ext));
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     dlg->setAcceptMode(QFileDialog::AcceptSave);
-    dlg->setNameFilters({QStringLiteral("%1 file (*.%2)").arg(ext.toUpper(), ext)});
+    dlg->setNameFilters({i18nc("@item:inlistbox file type filter, %1 is e.g. MP4", "%1 file (*.%2)", ext.toUpper(), ext)});
     dlg->setDefaultSuffix(ext);
 
     auto handled = std::make_shared<bool>(false);
@@ -471,8 +475,8 @@ void Kapture::saveRecording(const QString &tempFile, QObject *context, std::func
                     return;
                 }
                 const QString kept = keepUnsaved(tempFile);
-                notifyError(kept.isEmpty() ? QStringLiteral("Could not save %1").arg(path)
-                                           : QStringLiteral("Could not save %1. The recording was kept as %2").arg(path, kept));
+                notifyError(kept.isEmpty() ? i18n("Could not save %1", path)
+                                           : i18n("Could not save %1. The recording was kept as %2", path, kept));
             });
         });
     });
@@ -505,7 +509,7 @@ QString Kapture::keepUnsaved(const QString &tempFile)
 void Kapture::notifySaved(const QString &path, const QImage &thumbnail)
 {
     auto *n = new KNotification(QStringLiteral("saved"));
-    n->setTitle(thumbnail.isNull() ? QStringLiteral("Recording saved") : QStringLiteral("Screenshot saved"));
+    n->setTitle(thumbnail.isNull() ? i18n("Recording saved") : i18n("Screenshot saved"));
     n->setText(QFileInfo(path).fileName());
     n->setUrls({QUrl::fromLocalFile(path)});
     n->sendEvent();
@@ -543,7 +547,7 @@ QQuickWindow *Kapture::openSettings(int page)
         QStringList keys;
         for (const QKeySequence &k : KGlobalAccel::self()->shortcut(a))
             keys << k.toString(QKeySequence::NativeText);
-        shortcuts << QVariantMap{{QStringLiteral("label"), a->text()}, {QStringLiteral("keys"), keys.join(QStringLiteral(", "))}};
+        shortcuts << QVariantMap{{QStringLiteral("label"), a->text()}, {QStringLiteral("keys"), keys}};
     }
     m_settings->setProperty("shortcuts", shortcuts);
     // Filled in when PipeWire answers; the window does not wait for it.
