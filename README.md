@@ -3,13 +3,19 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![AUR](https://img.shields.io/aur/version/kapture)](https://aur.archlinux.org/packages/kapture)
 
-**Kapture** takes fast screenshots and screen recordings on KDE Plasma 6 (Wayland). The screen
-freezes, you pick a window or drag a region, draw on it, and copy or save it. The same selection
-records video, with the controls beside it and never in the recording.
+**Kapture** takes fast screenshots and screen recordings on KDE Plasma 6 (Wayland) without any
+loading time. You pick a window or drag a region, draw on it or record it, and copy or save it.
+The controls are really easy to use and are always visible to you.
 
-![A region with an arrow and a box drawn on it](.github/assets/kapture-region.png)
+### Screenshot
 
-![Recording a window](.github/assets/kapture-record.png)
+![Taking a screenshot: drag a region, draw on it, copy it](.github/assets/kapture-screenshot.webp)
+
+### Recording
+
+![Recording a window: pick it, choose format and frame rate, record, save](.github/assets/kapture-recording.webp)
+
+### Settings
 
 ![Settings](.github/assets/kapture-settings.png)
 
