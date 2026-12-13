@@ -1,0 +1,47 @@
+name: KDE Store
+
+# Publishes a GitHub release to https://store.kde.org/p/2384176/: uploads the
+# Arch package and the source tarball (archiving the previous version's), sets
+# the product's Version field and adds the release notes as a changelog entry.
+# Called by release.yml; run it by hand (dry run by default) to check it.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      dry-run:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (default: the latest GitHub release)"
+        required: false
+      dry-run:
+        description: Only sign in and show what would change
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: LabyStudio/opendesktop-publish@v1
+        with:
+          product-id: 2384176
+          username: ${{ secrets.OPENDESKTOP_USERNAME }}
+          password: ${{ secrets.OPENDESKTOP_PASSWORD }}
+          # The GitHub release: its assets, its tag as the version, its notes
+          # as the changelog.
+          release: ${{ inputs.version && format('v{0}', inputs.version) || 'latest' }}
+          release-assets: |
+            *.pkg.tar.zst  description="Arch Linux package, x86_64 (also on the AUR: paru -S kapture)"
+            *.tar.gz       description="Source code; build steps on GitHub"
+          release-channel: stable
+          archive-previous: replaced
+          dry-run: ${{ inputs.dry-run }}
