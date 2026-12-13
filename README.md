@@ -75,7 +75,13 @@ About; every change applies at once and is stored in `~/.config/kapture/kapture.
 
 ## Build & install
 
-Arch Linux:
+Arch Linux, from the AUR:
+
+```bash
+paru -S kapture   # or yay, or any AUR helper
+```
+
+Arch Linux, from this checkout:
 
 ```bash
 cd dist && makepkg -si
@@ -94,6 +100,19 @@ For development, `cmake -B build -G Ninja && ninja -C build`. KWin only lets a p
 screenshots and screencasts if a desktop file with its exact `Exec` path grants it, so point a
 `~/.local/share/applications/de.labystudio.kapture.desktop` at the build (remove it again before
 installing the package, it would shadow the system one).
+
+## Releasing
+
+Raise the version in `CMakeLists.txt` (`project(kapture VERSION x.y.z)`) and push to `master`.
+The Release workflow then tags `vx.y.z`, publishes a GitHub release with the source tarball and
+the Arch package, and pushes the PKGBUILD to the AUR. It can also be started by hand (Actions →
+Release → Run workflow). Every push and pull request runs the Build workflow, which builds the
+AUR package in an Arch Linux container.
+
+- `aur/PKGBUILD.template` is the AUR package; `dist/PKGBUILD` builds from a checkout. Both must
+  list the same dependencies (the build checks this).
+- The AUR push needs the repository secret `AUR_SSH_PRIVATE_KEY`: the private SSH key of an AUR
+  account that maintains the `kapture` package.
 
 ## Design notes
 
