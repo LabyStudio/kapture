@@ -9,7 +9,7 @@
 #include <QSGImageNode>
 #include <QScreen>
 
-Q_LOGGING_CATEGORY(lcOverlay, "kapture.overlay", QtInfoMsg)
+Q_LOGGING_CATEGORY(lcOverlay, "kapture.overlay", QtWarningMsg)
 
 ScreenImage::ScreenImage(QQuickItem *parent)
     : QQuickItem(parent)

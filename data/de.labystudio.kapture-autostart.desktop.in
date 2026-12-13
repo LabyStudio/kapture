@@ -2,8 +2,8 @@
 Type=Application
 Name=Kapture
 Comment=Keeps Kapture ready for the screenshot keys
-Exec=/usr/bin/kapture --daemon
+Exec=@KDE_INSTALL_FULL_BINDIR@/kapture --daemon
 Icon=de.labystudio.kapture
 NoDisplay=true
 X-KDE-autostart-phase=2
-X-GNOME-Autostart-enabled=true
+OnlyShowIn=KDE;

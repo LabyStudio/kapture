@@ -19,6 +19,14 @@ find_package(KWayland REQUIRED)
 find_package(KPipeWire REQUIRED)
 find_package(PlasmaWaylandProtocols REQUIRED)
 
+# QML modules loaded at runtime: without them the build would succeed and the
+# app would fail on start.
+include(ECMFindQmlModule)
+ecm_find_qmlmodule(org.kde.kirigami REQUIRED)
+ecm_find_qmlmodule(org.kde.kirigamiaddons.formcard REQUIRED)
+ecm_find_qmlmodule(org.kde.kirigamiaddons.delegates REQUIRED)
+ecm_find_qmlmodule(org.kde.desktop REQUIRED)
+
 qt_standard_project_setup(REQUIRES 6.6)
 qt_policy(SET QTP0004 NEW)
 qt_policy(SET QTP0006 NEW)
@@ -44,6 +52,7 @@ qt_add_qml_module(kapture
     URI Kapture
     VERSION 1.0
     NO_PLUGIN
+    NO_IMPORT_SCAN # only needed for static Qt builds
     QML_FILES
         qml/Overlay.qml
         qml/Toolbar.qml
@@ -56,6 +65,14 @@ qt_add_qml_module(kapture
 
 target_include_directories(kapture PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_definitions(kapture PRIVATE KAPTURE_VERSION="${PROJECT_VERSION}")
+
+# Test hooks: D-Bus methods and environment variables for scripted UI tests.
+# Never in release builds: they would let other programs take screenshots
+# through Kapture without the user doing anything.
+option(KAPTURE_TEST_HOOKS "Build the D-Bus test hooks (development only)" OFF)
+if(KAPTURE_TEST_HOOKS)
+    target_compile_definitions(kapture PRIVATE KAPTURE_TEST_HOOKS)
+endif()
 target_link_libraries(kapture PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Quick Qt6::Qml Qt6::QuickControls2
     Qt6::DBus Qt6::Concurrent Qt6::WaylandClient
@@ -66,7 +83,11 @@ target_link_libraries(kapture PRIVATE
 )
 
 install(TARGETS kapture ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
-install(FILES data/de.labystudio.kapture.desktop DESTINATION ${KDE_INSTALL_APPDIR})
-install(FILES data/de.labystudio.kapture-autostart.desktop DESTINATION ${KDE_INSTALL_AUTOSTARTDIR})
+# KWin grants the screenshot and screencast interfaces to the exact Exec path,
+# so the desktop files carry the real install location.
+configure_file(data/de.labystudio.kapture.desktop.in ${CMAKE_CURRENT_BINARY_DIR}/de.labystudio.kapture.desktop @ONLY)
+configure_file(data/de.labystudio.kapture-autostart.desktop.in ${CMAKE_CURRENT_BINARY_DIR}/de.labystudio.kapture-autostart.desktop @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/de.labystudio.kapture.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/de.labystudio.kapture-autostart.desktop DESTINATION ${KDE_INSTALL_AUTOSTARTDIR})
 install(FILES data/de.labystudio.kapture.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps)
 install(FILES data/kapture.notifyrc DESTINATION ${KDE_INSTALL_KNOTIFYRCDIR})

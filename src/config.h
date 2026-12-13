@@ -23,11 +23,11 @@ class Config : public QObject
     Q_PROPERTY(bool systemAudio READ systemAudio WRITE setSystemAudio NOTIFY changed)
     Q_PROPERTY(bool microphone READ microphone WRITE setMicrophone NOTIFY changed)
     Q_PROPERTY(QColor penColor READ penColor WRITE setPenColor NOTIFY changed)
-    // Colour of the selection outline and handles; empty = the system accent colour.
     // Microphone to record (PipeWire node.name); empty = the default input.
     Q_PROPERTY(QString micDevice READ micDevice WRITE setMicDevice NOTIFY changed)
     // Window selections include the title bar and borders.
     Q_PROPERTY(bool windowFrame READ windowFrame WRITE setWindowFrame NOTIFY changed)
+    // Colour of the selection outline and handles; empty = the system accent colour.
     Q_PROPERTY(QString outlineColor READ outlineColor WRITE setOutlineColor NOTIFY changed)
     Q_PROPERTY(int penWidth READ penWidth WRITE setPenWidth NOTIFY changed)
 

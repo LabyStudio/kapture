@@ -50,7 +50,6 @@ class Session : public QObject
     // Global rect of an open drop-down list of the toolbar (empty if none):
     // while recording it must take clicks like the toolbar does.
     Q_PROPERTY(QRectF menuRect READ menuRect WRITE setMenuRect NOTIFY menuRectChanged)
-    // Global rect of the options popup (reported by the overlay showing it).
     // The knob to move a region while recording (inside is click-through).
     Q_PROPERTY(QRectF gripRect READ gripRect NOTIFY toolbarChanged)
     // The monitor holding most of the selection (size label, knob, controls).

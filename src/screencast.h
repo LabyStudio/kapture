@@ -27,7 +27,6 @@ protected:
 
 private:
     quint64 m_serial = 0;
-    bool m_closed = false;
 };
 
 // KWin's screencast protocol (zkde_screencast_unstable_v1), the same one

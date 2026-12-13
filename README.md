@@ -2,6 +2,20 @@
 
 Fast screenshots and screen recordings for KDE Plasma 6 on Wayland.
 
+## Requirements
+
+- KDE Plasma 6 on Wayland (KWin). X11 and other desktops are not supported: Kapture relies on
+  KWin's screenshot and screencast interfaces.
+- Qt 6.6+, KDE Frameworks 6 (KGlobalAccel, KNotifications, Kirigami), Kirigami Addons,
+  qqc2-desktop-style, layer-shell-qt, KWayland, KPipeWire, plasma-wayland-protocols.
+- PipeWire with WirePlumber, and its command-line tools (`pw-dump`, `pw-metadata`; on Debian
+  and Ubuntu in `pipewire-bin`) for choosing a microphone.
+- Developed and tested on Arch Linux. Hardware video encoding uses VAAPI when a driver is
+  installed (Mesa for AMD, `intel-media-driver` for Intel); otherwise the CPU encodes.
+- The interface is English only; there are no translations yet.
+
+## Usage
+
 Press the screenshot key: every monitor freezes in about 50 ms and you get a crosshair.
 
 - **Click** a window to select exactly its bounds; **drag** to select a region (across monitors too).
@@ -10,7 +24,7 @@ Press the screenshot key: every monitor freezes in about 50 ms and you get a cro
   Arrow keys move the selection by a pixel, Shift+arrows resize it, right click starts over.
 - The toolbar sits outside the selection (below, above, right, left — the first that fits on the
   selection's own monitor), otherwise inside it; never on another monitor, never in the image or
-  the recording. While a drawing tool is active, its colours and thickness sit in a box beside it.
+  the recording. The drawing tools sit in their own box; the active tool adds its colours and thickness there.
 - **Esc** or **Enter** copies the selection to the clipboard and closes at once.
   **Ctrl+S** opens the save dialog (in the screenshot folder), **Ctrl+Q** closes without copying,
   double-click copies too. ⚙ opens Settings; the frozen screenshot steps aside
@@ -42,6 +56,10 @@ the recording keeps the window's position from when it starts.
 
 ### Global shortcuts
 
+These are the keys Spectacle uses by default. If Spectacle is installed, Plasma gives the keys to
+it: remove Spectacle's shortcuts in System Settings → Keyboard → Shortcuts → Spectacle (or
+uninstall it), and Kapture gets them.
+
 | Key | Action |
 |---|---|
 | Print, Meta+Shift+S, Meta+Shift+Print | Region or window |
@@ -57,9 +75,19 @@ About; every change applies at once and is stored in `~/.config/kapture/kapture.
 
 ## Build & install
 
+Arch Linux:
+
 ```bash
-cd dist && makepkg -f && sudo pacman -U kapture-0.1.0-1-x86_64.pkg.tar.zst
+cd dist && makepkg -si
 kapture --daemon &   # or log out and in: it autostarts with Plasma
+```
+
+Other distributions:
+
+```bash
+cmake -B build -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+sudo cmake --install build
 ```
 
 For development, `cmake -B build -G Ninja && ninja -C build`. KWin only lets a program take
@@ -87,5 +115,15 @@ installing the package, it would shadow the system one).
 - **Desktop file**: `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2` and
   `X-KDE-Wayland-Interfaces=org_kde_plasma_window_management,zkde_screencast_unstable_v1` grant the
   permissions; the app ID `de.labystudio.kapture` matches the file name.
-- Debug: run `QT_FORCE_STDERR_LOGGING=1 kapture --daemon`; it logs capture and first-frame times.
-  Hidden `Test*` D-Bus methods drive a session from scripts (select, pick, draw, record, save).
+- Debug: run `QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES='kapture*.info=true;kapture*.debug=true' kapture --daemon`;
+  it logs capture and first-frame times.
+- Over D-Bus, `ToggleRecording` opens the selection and stops a recording but never starts one:
+  starting takes the user's own shortcut or click, so other programs cannot record the screen
+  through Kapture.
+  For scripted UI tests, configure with `-DKAPTURE_TEST_HOOKS=ON`: that adds `Test*` D-Bus methods
+  (select, pick, draw, record, save) and test environment variables. Never ship such a build: the
+  methods let any program take screenshots through Kapture without the user doing anything.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -8,7 +8,8 @@
 
 Config::Config(QObject *parent)
     : QObject(parent)
-    , m_settings(QDir::homePath() + QStringLiteral("/.config/kapture/kapture.conf"), QSettings::IniFormat)
+    , m_settings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/kapture/kapture.conf"),
+                 QSettings::IniFormat)
 {
 }
 

@@ -10,6 +10,9 @@
 #include <QRandomGenerator>
 #include <QTimer>
 #include <memory>
+#include <QLoggingCategory>
+
+Q_LOGGING_CATEGORY(lcRecorder, "kapture.recorder", QtWarningMsg)
 
 Recorder::Recorder(Config *config, Screencast *screencast, QObject *parent)
     : QObject(parent)
@@ -45,6 +48,10 @@ void Recorder::fail(const QString &error)
     if (m_done)
         return;
     m_done = true;
+    // Stop encoding: an error mid-recording would otherwise keep the encoder
+    // running (GPU, disk) into the deleted file until the session ends.
+    if (m_record && m_record->state() != PipeWireBaseEncodedStream::Idle)
+        m_record->stop();
     if (!m_temp.isEmpty())
         QFile::remove(m_temp);
     m_temp.clear();
@@ -112,7 +119,7 @@ void Recorder::begin(ScreencastStream *stream, const QString &error)
                 return;
             m_done = true;
             const QFileInfo fi(m_temp);
-            qInfo("kapture: recording finalized %lld ms after stop (%lld bytes)", m_stopTimer.elapsed(), fi.size());
+            qCDebug(lcRecorder, "recording finalized %lld ms after stop (%lld bytes)", m_stopTimer.elapsed(), fi.size());
             if (fi.exists() && fi.size() > 0) {
                 Q_EMIT finished(m_temp);
             } else {
@@ -125,18 +132,8 @@ void Recorder::begin(ScreencastStream *stream, const QString &error)
 
         // A chosen microphone: move our input stream there as soon as it exists.
         const QString mic = m_config->micDevice();
-        if (m_record->recordMicrophone() && !mic.isEmpty()) {
-            auto *timer = new QTimer(this);
-            auto tries = std::make_shared<int>(0);
-            connect(timer, &QTimer::timeout, this, [timer, tries, mic]() {
-                if (AudioDevices::moveOwnMicrophone(mic) || ++*tries > 40) {
-                    if (*tries > 40)
-                        qWarning("kapture: could not move the microphone stream to %s", qPrintable(mic));
-                    timer->deleteLater();
-                }
-            });
-            timer->start(100);
-        }
+        if (m_record->recordMicrophone() && !mic.isEmpty())
+            moveMicrophone(mic, 0);
     });
 }
 
@@ -167,4 +164,19 @@ void Recorder::stop()
         return;
     }
     m_record->stop();
+}
+
+// Tries every 100 ms (asynchronously) until KPipeWire's microphone stream
+// exists, for up to about 4 s.
+void Recorder::moveMicrophone(const QString &nodeName, int attempt)
+{
+    AudioDevices::moveOwnMicrophone(nodeName, this, [this, nodeName, attempt](bool moved) {
+        if (moved || m_done)
+            return;
+        if (attempt >= 40) {
+            qCWarning(lcRecorder, "could not move the microphone stream to %s", qPrintable(nodeName));
+            return;
+        }
+        QTimer::singleShot(100, this, [this, nodeName, attempt]() { moveMicrophone(nodeName, attempt + 1); });
+    });
 }

@@ -16,8 +16,9 @@ QQC2.ApplicationWindow {
     minimumWidth: 720
     minimumHeight: 480
 
-    // [{ label, keys }] for the global shortcuts; filled in by C++ on open.
+    // [{ value, text }] audio inputs; filled in by C++ when PipeWire answers.
     property var micDevices: []
+    // [{ label, keys }] for the global shortcuts; filled in by C++ on open.
     property var shortcuts: []
     property alias page: nav.currentIndex
     readonly property bool hasAudio: config.format === "mp4" || config.format === "webm"

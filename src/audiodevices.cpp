@@ -6,17 +6,37 @@
 #include <QJsonObject>
 #include <QProcess>
 #include <QSet>
+#include <QTimer>
 #include <algorithm>
 
 namespace
 {
-QJsonArray dump()
+// Runs pw-dump without blocking; done() gets the parsed objects (empty on
+// any failure, also after a 3 s timeout).
+void dump(QObject *context, std::function<void(const QJsonArray &)> done)
 {
-    QProcess p;
-    p.start(QStringLiteral("pw-dump"), {QStringLiteral("--no-colors")});
-    if (!p.waitForFinished(2000))
-        return {};
-    return QJsonDocument::fromJson(p.readAllStandardOutput()).array();
+    auto *p = new QProcess(context);
+    auto finish = [p, done](const QJsonArray &result) {
+        if (p->property("done").toBool())
+            return;
+        p->setProperty("done", true);
+        p->deleteLater();
+        done(result);
+    };
+    QObject::connect(p, &QProcess::finished, context, [p, finish]() {
+        finish(QJsonDocument::fromJson(p->readAllStandardOutput()).array());
+    });
+    QObject::connect(p, &QProcess::errorOccurred, context, [p, finish](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart || e == QProcess::Timedout || e == QProcess::Crashed) {
+            p->kill();
+            finish({});
+        }
+    });
+    QTimer::singleShot(3000, p, [p, finish]() {
+        p->kill();
+        finish({});
+    });
+    p->start(QStringLiteral("pw-dump"), {QStringLiteral("--no-colors")});
 }
 
 QJsonObject props(const QJsonValue &o)
@@ -25,10 +45,10 @@ QJsonObject props(const QJsonValue &o)
 }
 }
 
-QVariantList AudioDevices::inputs()
+static QVariantList parseInputs(const QJsonArray &objects)
 {
     QList<QVariantMap> list;
-    for (const QJsonValue o : dump()) {
+    for (const QJsonValue o : objects) {
         const QJsonObject p = props(o);
         if (p.value(QLatin1String("media.class")).toString() != QLatin1String("Audio/Source"))
             continue;
@@ -47,10 +67,14 @@ QVariantList AudioDevices::inputs()
     return out;
 }
 
-bool AudioDevices::moveOwnMicrophone(const QString &nodeName)
+void AudioDevices::inputs(QObject *context, std::function<void(const QVariantList &)> done)
+{
+    dump(context, [done](const QJsonArray &objects) { done(parseInputs(objects)); });
+}
+
+static bool moveIn(const QJsonArray &objects, const QString &nodeName)
 {
     const QString pid = QString::number(QCoreApplication::applicationPid());
-    const QJsonArray objects = dump();
     // The process id is on the client object; streams name their client.
     QSet<qint64> ownClients;
     for (const QJsonValue o : objects) {
@@ -68,9 +92,13 @@ bool AudioDevices::moveOwnMicrophone(const QString &nodeName)
         if (p.value(QLatin1String("stream.capture.sink")).toVariant().toBool())
             continue;
         const QString id = QString::number(o[QLatin1String("id")].toInteger());
-        return QProcess::execute(QStringLiteral("pw-metadata"),
-                                 {QStringLiteral("-n"), QStringLiteral("default"), id, QStringLiteral("target.object"), nodeName})
-            == 0;
+        return QProcess::startDetached(QStringLiteral("pw-metadata"),
+                                       {QStringLiteral("-n"), QStringLiteral("default"), id, QStringLiteral("target.object"), nodeName});
     }
     return false;
+}
+
+void AudioDevices::moveOwnMicrophone(const QString &nodeName, QObject *context, std::function<void(bool)> done)
+{
+    dump(context, [nodeName, done](const QJsonArray &objects) { done(moveIn(objects, nodeName)); });
 }

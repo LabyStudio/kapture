@@ -4,6 +4,7 @@
 #include "session.h"
 
 #include <QHash>
+#include <QDBusContext>
 #include <QObject>
 #include <QPointer>
 #include <QQmlEngine>
@@ -20,7 +21,7 @@ class WindowList;
 // The resident Kapture process: owns the global shortcuts, the pre-created
 // overlays and the D-Bus interface that `kapture --<mode>` and the launcher use.
 // Idle, it only waits for events.
-class Kapture : public QObject
+class Kapture : public QObject, protected QDBusContext
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "de.labystudio.kapture")
@@ -52,6 +53,10 @@ public Q_SLOTS:
     Q_SCRIPTABLE void Settings();
     Q_SCRIPTABLE void Cancel();
     Q_SCRIPTABLE void Quit();
+#ifdef KAPTURE_TEST_HOOKS
+    // Development builds only (cmake -DKAPTURE_TEST_HOOKS=ON). These let any
+    // program on the session bus drive the overlay and save captures, which
+    // would bypass KWin's screenshot permission, so release builds lack them.
     // For scripted tests: select a global rectangle, then run a session action
     // (copy, save, record, start/stop recording, pause); saveTo skips the
     // recording save dialog.
@@ -63,6 +68,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE void TestInput(const QString &kind, int x, int y);
     Q_SCRIPTABLE void TestTool(const QString &tool);
     Q_SCRIPTABLE void TestSaveTo(const QString &path);
+#endif
 
 private:
     void capture(Session::Start start, bool record);
@@ -71,7 +77,10 @@ private:
     void removeScreen(QScreen *screen);
     void setupShortcuts();
     void loadCaptureExclusion();
+    void recoverRecordings();
     void notifySaved(const QString &path, const QImage &thumbnail);
+    // Moves an unsaved recording to the cache; returns where it went or "".
+    QString keepUnsaved(const QString &tempFile);
 
     Config *m_config;
     WindowList *m_windows;
@@ -84,5 +93,7 @@ private:
     QHash<QString, QAction *> m_actions;
     bool m_capturing = false;
     QString m_kwinScript;
+#ifdef KAPTURE_TEST_HOOKS
     QString m_testSaveTo;
+#endif
 };

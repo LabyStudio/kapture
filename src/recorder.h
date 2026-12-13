@@ -34,6 +34,7 @@ Q_SIGNALS:
 private:
     void begin(ScreencastStream *stream, const QString &error);
     void fail(const QString &error);
+    void moveMicrophone(const QString &nodeName, int attempt);
 
     Config *m_config;
     Screencast *m_screencast;

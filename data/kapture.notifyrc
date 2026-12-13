@@ -1,7 +1,8 @@
 [Global]
 IconName=de.labystudio.kapture
 Name=Kapture
-Comment=Kapture
+Comment=Screenshots and screen recordings
+DesktopEntry=de.labystudio.kapture
 
 [Event/saved]
 Name=Saved

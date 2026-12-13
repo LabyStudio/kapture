@@ -1,4 +1,5 @@
 #include "kapture.h"
+#include <filesystem>
 #include "audiodevices.h"
 #include "config.h"
 #include "overlay.h"
@@ -32,7 +33,7 @@
 #include <QThreadPool>
 #include <QUrl>
 
-Q_LOGGING_CATEGORY(lcKapture, "kapture", QtInfoMsg)
+Q_LOGGING_CATEGORY(lcKapture, "kapture", QtWarningMsg)
 
 namespace
 {
@@ -89,6 +90,32 @@ Kapture::Kapture(QObject *parent)
 
     setupShortcuts();
     loadCaptureExclusion();
+    recoverRecordings();
+}
+
+// A recording in progress is a hidden temp file in the recording folder. If
+// Kapture was killed or crashed during one, the file stays behind: move it to
+// the cache (no longer hidden) instead of leaving it in the user's folder.
+void Kapture::recoverRecordings()
+{
+    const QDir dir(m_config->recordingDir());
+    const QStringList stale = dir.entryList({QStringLiteral(".kapture-recording-*")}, QDir::Files | QDir::Hidden);
+    if (stale.isEmpty())
+        return;
+    const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    QDir().mkpath(cache);
+    for (const QString &name : stale) {
+        const QString from = dir.filePath(name);
+        if (QFileInfo(from).size() < 1024) { // header only: nothing was recorded
+            QFile::remove(from);
+            continue;
+        }
+        const QString to = cache + QStringLiteral("/recovered") + name.mid(name.indexOf(QLatin1Char('-')));
+        std::error_code ec;
+        std::filesystem::rename(from.toStdString(), to.toStdString(), ec);
+        if (ec && QFile::copy(from, to))
+            QFile::remove(from);
+    }
 }
 
 Kapture::~Kapture()
@@ -123,8 +150,10 @@ void Kapture::removeScreen(QScreen *screen)
 // of this process. It only reacts to windows being added.
 void Kapture::loadCaptureExclusion()
 {
+#ifdef KAPTURE_TEST_HOOKS
     if (qEnvironmentVariableIntValue("KAPTURE_NO_CAPTURE_EXCLUSION") == 1)
-        return;
+        return; // lets a screenshot tool capture the overlay during tests
+#endif
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     m_kwinScript = dir + QStringLiteral("/kapture-exclude.js");
     QFile f(m_kwinScript);
@@ -214,6 +243,12 @@ void Kapture::WindowUnderCursor()
 
 void Kapture::ToggleRecording()
 {
+    // Over D-Bus (other programs, `kapture --record`) this opens the selection
+    // and stops a recording, but never starts one: that takes the user's own
+    // shortcut or click. Otherwise any program could record the screen
+    // through Kapture without the user doing anything.
+    if (m_session && calledFromDBus() && m_session->mode() == Session::RecordReady)
+        return;
     if (m_session)
         m_session->toggleRecording();
     else
@@ -237,6 +272,7 @@ void Kapture::Cancel()
         m_session->cancel();
 }
 
+#ifdef KAPTURE_TEST_HOOKS
 void Kapture::TestSelect(int x, int y, int w, int h)
 {
     if (m_session)
@@ -298,6 +334,8 @@ void Kapture::TestSaveTo(const QString &path)
 {
     m_testSaveTo = path;
 }
+
+#endif
 
 void Kapture::Quit()
 {
@@ -384,6 +422,7 @@ void Kapture::saveImageAs(const QImage &image)
 void Kapture::saveRecording(const QString &tempFile, QObject *context, std::function<void()> done)
 {
     const QString ext = QFileInfo(tempFile).suffix();
+#ifdef KAPTURE_TEST_HOOKS
     if (!m_testSaveTo.isEmpty()) {
         const QString path = m_testSaveTo + QLatin1Char('.') + ext;
         m_testSaveTo.clear();
@@ -392,6 +431,7 @@ void Kapture::saveRecording(const QString &tempFile, QObject *context, std::func
         QMetaObject::invokeMethod(context, [done = std::move(done)]() { done(); }, Qt::QueuedConnection);
         return;
     }
+#endif
     auto *dlg = new QFileDialog(nullptr, QStringLiteral("Save Recording"),
                                 QStringLiteral("%1/%2.%3").arg(m_config->recordingDir(), m_config->newFileName(true), ext));
     dlg->setAttribute(Qt::WA_DeleteOnClose);
@@ -404,33 +444,62 @@ void Kapture::saveRecording(const QString &tempFile, QObject *context, std::func
         *handled = true;
         if (QFileInfo(path) == QFileInfo(tempFile))
             return;
-        QFile::remove(path); // the dialog already asked before overwriting
-        if (QFile::rename(tempFile, path)) {
+        // Same file system: an atomic rename that also replaces an existing
+        // file (the dialog already asked before overwriting).
+        std::error_code ec;
+        std::filesystem::rename(tempFile.toStdString(), path.toStdString(), ec);
+        if (!ec) {
             notifySaved(path, {});
             return;
         }
-        // Another file system: copy in the background.
+        // Another file system: copy in the background. The recording is only
+        // removed once the copy is complete; if it fails it is kept.
         QThreadPool::globalInstance()->start([this, tempFile, path]() {
-            const bool ok = QFile::copy(tempFile, path);
-            QFile::remove(tempFile);
-            QMetaObject::invokeMethod(this, [this, ok, path]() {
-                ok ? notifySaved(path, {}) : notifyError(QStringLiteral("Could not save %1").arg(path));
+            const QString part = path + QStringLiteral(".part");
+            QFile::remove(part);
+            std::error_code ec2;
+            bool ok = QFile::copy(tempFile, part);
+            if (ok)
+                std::filesystem::rename(part.toStdString(), path.toStdString(), ec2);
+            ok = ok && !ec2;
+            QFile::remove(part);
+            if (ok)
+                QFile::remove(tempFile);
+            QMetaObject::invokeMethod(this, [this, ok, path, tempFile]() {
+                if (ok) {
+                    notifySaved(path, {});
+                    return;
+                }
+                const QString kept = keepUnsaved(tempFile);
+                notifyError(kept.isEmpty() ? QStringLiteral("Could not save %1").arg(path)
+                                           : QStringLiteral("Could not save %1. The recording was kept as %2").arg(path, kept));
             });
         });
     });
-    connect(dlg, &QDialog::finished, context, [tempFile, handled, done = std::move(done)]() {
-        if (!*handled) {
-            // Not saved: keep the last one around instead of losing it.
-            const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-            QDir().mkpath(cache);
-            const QString keep = QStringLiteral("%1/unsaved-recording.%2").arg(cache, QFileInfo(tempFile).suffix());
-            QFile::remove(keep);
-            if (!QFile::rename(tempFile, keep))
-                QFile::remove(tempFile);
-        }
+    connect(dlg, &QDialog::finished, context, [this, tempFile, handled, done = std::move(done)]() {
+        if (!*handled)
+            keepUnsaved(tempFile); // not saved: keep the last one instead of losing it
         done();
     });
     dlg->open();
+}
+
+QString Kapture::keepUnsaved(const QString &tempFile)
+{
+    const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    QDir().mkpath(cache);
+    const QString keep = QStringLiteral("%1/unsaved-recording.%2").arg(cache, QFileInfo(tempFile).suffix());
+    std::error_code ec;
+    std::filesystem::rename(tempFile.toStdString(), keep.toStdString(), ec);
+    if (!ec)
+        return keep;
+    // Another file system (recording folder on another drive): copy.
+    QFile::remove(keep);
+    if (QFile::copy(tempFile, keep)) {
+        QFile::remove(tempFile);
+        return keep;
+    }
+    return {}; // the hidden temp file stays where it is
 }
 
 void Kapture::notifySaved(const QString &path, const QImage &thumbnail)
@@ -477,13 +546,16 @@ QQuickWindow *Kapture::openSettings(int page)
         shortcuts << QVariantMap{{QStringLiteral("label"), a->text()}, {QStringLiteral("keys"), keys.join(QStringLiteral(", "))}};
     }
     m_settings->setProperty("shortcuts", shortcuts);
-    m_settings->setProperty("micDevices", AudioDevices::inputs());
+    // Filled in when PipeWire answers; the window does not wait for it.
+    AudioDevices::inputs(m_settings, [w = m_settings](const QVariantList &devices) { w->setProperty("micDevices", devices); });
     if (page >= 0)
         m_settings->setProperty("page", page);
+#ifdef KAPTURE_TEST_HOOKS
     if (qEnvironmentVariableIsSet("KAPTURE_SETTINGS_PAGE")) // for screenshots of each page
         m_settings->setProperty("page", qEnvironmentVariableIntValue("KAPTURE_SETTINGS_PAGE"));
     if (const QString shot = qEnvironmentVariable("KAPTURE_SETTINGS_SHOT"); !shot.isEmpty())
         QTimer::singleShot(1500, m_settings, [w = m_settings, shot]() { w->grabWindow().save(shot); });
+#endif
     m_settings->show();
     m_settings->raise();
     m_settings->requestActivate();

@@ -48,9 +48,17 @@ Session::Session(Kapture *kapture, const Grabber::Images &images, QObject *paren
     connect(kapture->windows(), &WindowList::windowGone, this, [this](const QByteArray &uuid) {
         if (uuid != m_window || !recordingMode())
             return;
-        if (m_mode == Recording || m_mode == Paused)
-            toggleRecording(); // stop: the stream is gone anyway
+        // The window closed. A window stream ends with it, so stop; a window
+        // recorded as a region just keeps recording that area.
+        if ((m_mode == Recording || m_mode == Paused) && !m_windowAsRegion)
+            toggleRecording();
         m_window.clear();
+        Q_EMIT selectionChanged();
+    });
+    // A monitor that goes away (unplugged, KVM, standby) takes its QScreen with
+    // it: forget its frozen image before anything reads the dangling key.
+    connect(qGuiApp, &QGuiApplication::screenRemoved, this, [this](QScreen *screen) {
+        m_images.remove(screen);
         Q_EMIT selectionChanged();
     });
 }
@@ -898,9 +906,13 @@ void Session::startRecording()
     delete m_recorder;
     m_recorder = new Recorder(m_kapture->config(), m_kapture->screencast(), this);
     connect(m_recorder, &Recorder::failed, this, [this](const QString &error) {
-        m_kapture->notifyError(error);
+        if (!error.isEmpty())
+            m_kapture->notifyError(error);
         m_recorded = 0;
-        setMode(RecordReady);
+        if (m_closeAfterSave)
+            close(); // the close button was pressed: nothing to save, so just close
+        else
+            setMode(RecordReady);
     });
     connect(m_recorder, &Recorder::finished, this, &Session::recordingFinished);
 

@@ -14,7 +14,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-Q_LOGGING_CATEGORY(lcGrab, "kapture.grab", QtInfoMsg)
+Q_LOGGING_CATEGORY(lcGrab, "kapture.grab", QtWarningMsg)
 
 struct Grabber::Job {
     Callback done;

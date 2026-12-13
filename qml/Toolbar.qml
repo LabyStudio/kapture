@@ -3,9 +3,11 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import Kapture
 
-// The controls next to the selection: the main bar, and while a drawing tool
-// is active a separate box with its colour and thickness to its left. Session
-// places the whole thing so it does not cover the selection if it can avoid it.
+// The controls next to the selection, as a row of boxes: the editing box
+// (drawing tools, undo/redo, and the active tool's colours and widths) while
+// frozen; format/frame rate/sound and the record controls while recording;
+// and the main box. Session places the row so it does not cover the
+// selection if it can avoid it.
 Item {
     id: bar
 
@@ -14,8 +16,6 @@ Item {
     readonly property bool recording: session?.mode === Session.Recording || session?.mode === Session.Paused
     readonly property bool busy: session?.mode === Session.Finishing
     readonly property color textColor: main.palette.windowText
-    // The main bar, so the overlay can anchor the options popup to it.
-    readonly property Item mainBox: main
     // All boxes as tall as the tallest visible one, so they line up.
     readonly property real boxHeight: Math.max(editBox.visible ? editBox.implicitHeight : 0,
                                                optBox.visible ? optBox.implicitHeight : 0,

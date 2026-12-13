@@ -39,10 +39,8 @@ void WindowList::track(PlasmaWindow *w)
     connect(w, &PlasmaWindow::unmapped, this, [this, w]() {
         Q_EMIT windowGone(w->uuid());
     });
-    connect(w, &PlasmaWindow::minimizedChanged, this, [this, w]() {
-        if (w->isMinimized())
-            Q_EMIT windowGone(w->uuid());
-    });
+    // Minimising is not "gone": a recording of the window keeps running and
+    // picks up again when it is restored.
 }
 
 bool WindowList::isVisible(PlasmaWindow *w) const
