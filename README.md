@@ -14,7 +14,7 @@ The controls are really easy to use and are always visible to you.
 - **Draw**: pen, arrow, rectangle, text and pixelate
 - **Copy or save**: Enter copies to the clipboard, Ctrl+S saves
 - **Record**: the same selection as MP4, WebM, GIF or WebP, with sound and microphone
-- **No waiting**: the video is encoded on the GPU while you record, so it is ready when you stop
+- **No waiting**: MP4 and WebM are encoded on the GPU while you record, so they are ready when you stop (GIF and WebP take a moment to convert)
 - **Out of the way**: the toolbar never ends up in your screenshot or recording
 
 ### Screenshot
