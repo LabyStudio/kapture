@@ -1,5 +1,6 @@
 #include "recorder.h"
 #include "config.h"
+#include "converter.h"
 #include "audiodevices.h"
 #include "screencast.h"
 
@@ -24,6 +25,7 @@ Recorder::Recorder(Config *config, Screencast *screencast, QObject *parent)
 
 Recorder::~Recorder()
 {
+    delete m_converter;
     if (m_record && m_record->state() != PipeWireBaseEncodedStream::Idle)
         m_record->stop();
     if (!m_done && !m_temp.isEmpty())
@@ -34,6 +36,7 @@ void Recorder::startRegion(const QRect &region, qreal scale)
 {
     QString error;
     const auto pointer = m_config->recordCursor() ? Screencast::Embedded : Screencast::Hidden;
+    m_size = (QSizeF(region.size()) * scale).toSize();
     begin(m_screencast->streamRegion(region, scale, pointer, this, &error), error);
 }
 
@@ -87,17 +90,28 @@ void Recorder::begin(ScreencastStream *stream, const QString &error)
             : format == QLatin1String("webm")              ? E::VP9
                                                            : E::H264Main;
         const auto supported = m_record->suggestedEncoders();
+        const bool animation = encoder == E::Gif || encoder == E::WebP;
+        if (animation && Converter::available()) {
+            for (E::Encoder video : {E::H264Main, E::H264Baseline, E::VP9, E::VP8}) {
+                if (supported.contains(video)) {
+                    m_convertTo = format;
+                    encoder = video;
+                    break;
+                }
+            }
+        }
         if (!supported.contains(encoder) && !supported.isEmpty())
             encoder = supported.first();
         m_record->setEncoder(encoder);
 
         int fps = qBound(1, m_config->fps(), 240);
-        if (encoder == E::Gif || encoder == E::WebP)
+        if (animation)
             fps = qMin(fps, 30); // animated images: more frames only cost size
         m_record->setMaxFramerate(fps, 1);
-        m_record->setQuality(quint8(qBound(0, m_config->quality(), 100)));
-        m_record->setRecordSystemAudio(m_config->systemAudio() && encoder != E::Gif && encoder != E::WebP);
-        m_record->setRecordMicrophone(m_config->microphone() && encoder != E::Gif && encoder != E::WebP);
+        // A video that gets converted is only a step in between: keep it crisp.
+        m_record->setQuality(m_convertTo.isEmpty() ? quint8(qBound(0, m_config->quality(), 100)) : 95);
+        m_record->setRecordSystemAudio(m_config->systemAudio() && !animation);
+        m_record->setRecordMicrophone(m_config->microphone() && !animation);
 
         // Temp file in the destination folder, so saving is a rename.
         const QString dir = m_config->recordingDir();
@@ -118,9 +132,13 @@ void Recorder::begin(ScreencastStream *stream, const QString &error)
         connect(m_record, &PipeWireRecord::stateChanged, this, [this]() {
             if (m_record->state() != PipeWireBaseEncodedStream::Idle || !m_stopRequested || m_done)
                 return;
-            m_done = true;
             const QFileInfo fi(m_temp);
             qCDebug(lcRecorder, "recording finalized %lld ms after stop (%lld bytes)", m_stopTimer.elapsed(), fi.size());
+            if (!m_convertTo.isEmpty() && fi.size() > 0) {
+                convert();
+                return;
+            }
+            m_done = true;
             if (fi.exists() && fi.size() > 0) {
                 Q_EMIT finished(m_temp);
             } else {
@@ -165,6 +183,47 @@ void Recorder::stop()
         return;
     }
     m_record->stop();
+}
+
+void Recorder::discard()
+{
+    m_convertTo.clear();
+    stop();
+}
+
+void Recorder::convert()
+{
+    if (m_converter)
+        return;
+    const QString output = m_temp.left(m_temp.lastIndexOf(QLatin1Char('.')) + 1) + m_convertTo;
+    m_converter = new Converter(this);
+    connect(m_converter, &Converter::progressChanged, this, &Recorder::convertProgress);
+    connect(m_converter, &Converter::finished, this, [this, output](bool ok) {
+        m_converter->deleteLater();
+        m_converter = nullptr;
+        m_done = true;
+        if (ok) {
+            QFile::remove(m_temp);
+            m_temp = output;
+        } else {
+            // Do not lose the take: offer the video instead.
+            qCWarning(lcRecorder, "could not convert to %s, keeping the video", qPrintable(m_convertTo));
+        }
+        Q_EMIT finished(m_temp);
+    });
+    Q_EMIT convertProgress(0);
+    m_converter->start(m_temp, output, qBound(0, m_config->quality(), 100), m_size);
+}
+
+void Recorder::cancelConversion()
+{
+    if (!m_converter)
+        return;
+    delete m_converter;
+    m_converter = nullptr;
+    m_done = true;
+    QFile::remove(m_temp);
+    m_temp.clear();
 }
 
 // Tries every 100 ms (asynchronously) until KPipeWire's microphone stream

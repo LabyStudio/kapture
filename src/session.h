@@ -43,6 +43,8 @@ class Session : public QObject
     Q_PROPERTY(bool textEditing READ textEditing NOTIFY textEditingChanged)
     Q_PROPERTY(QPointF textPos READ textPos NOTIFY textEditingChanged)
     Q_PROPERTY(QString elapsed READ elapsed NOTIFY elapsedChanged)
+    // While a GIF or WebP is made from the finished recording: 0..1, else -1.
+    Q_PROPERTY(qreal convertProgress READ convertProgress NOTIFY convertProgressChanged)
     Q_PROPERTY(QString sizeText READ sizeText NOTIFY selectionChanged)
     // True while the Settings window is open over a frozen screenshot: the
     // overlay steps aside and comes back unchanged when the window closes.
@@ -96,6 +98,7 @@ public:
     bool textEditing() const { return m_textEditing; }
     QPointF textPos() const { return m_textPos; }
     QString elapsed() const;
+    qreal convertProgress() const { return m_convertProgress; }
     QString sizeText() const;
     bool suspended() const { return m_suspended; }
     void setSuspended(bool suspended);
@@ -130,7 +133,7 @@ public:
     Q_INVOKABLE void record(); // switch to recording mode
     Q_INVOKABLE void toggleRecording(); // start or stop
     Q_INVOKABLE void togglePause();
-    Q_INVOKABLE void retryRecording(); // discard the running take, back to Start
+    Q_INVOKABLE void retryRecording(); // discard the running take or its conversion, back to Start
     Q_INVOKABLE void openSettings();
     Q_INVOKABLE QString shortcutText(const QString &action) const;
     void testSelect(const QRectF &r);
@@ -147,6 +150,7 @@ Q_SIGNALS:
     void cursorShapeChanged();
     void textEditingChanged();
     void elapsedChanged();
+    void convertProgressChanged();
     void suspendedChanged();
     void menuRectChanged();
     void finished();
@@ -166,6 +170,7 @@ private:
     QRectF desktop() const;
     void close();
     void startRecording();
+    void setConvertProgress(qreal progress);
     void recordingFinished(const QString &tempFile);
 
     Kapture *m_kapture;
@@ -202,6 +207,7 @@ private:
     QTimer m_tick;
     QElapsedTimer m_clock;
     qint64 m_recorded = 0; // ms recorded before the current run (pauses)
+    qreal m_convertProgress = -1;
     bool m_closed = false;
     bool m_closeAfterSave = false;
     bool m_discard = false; // the take being finished is thrown away (retry)

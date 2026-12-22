@@ -45,6 +45,7 @@ qt_add_executable(kapture
     src/annotations.cpp src/annotations.h
     src/screencast.cpp src/screencast.h
     src/recorder.cpp src/recorder.h
+    src/converter.cpp src/converter.h
     src/audiodevices.cpp src/audiodevices.h
 )
 

@@ -906,11 +906,30 @@ void Session::togglePause()
 // ready for the next take with the same format, frame rate and sound.
 void Session::retryRecording()
 {
+    if (m_mode == Finishing && m_recorder && m_recorder->converting()) {
+        m_recorder->cancelConversion();
+        setConvertProgress(-1);
+        m_recorded = 0;
+        Q_EMIT elapsedChanged();
+        if (m_closeAfterSave)
+            close();
+        else
+            setMode(RecordReady);
+        return;
+    }
     if (m_mode != Recording && m_mode != Paused)
         return;
     m_discard = true;
     setMode(Finishing);
-    m_recorder->stop();
+    m_recorder->discard();
+}
+
+void Session::setConvertProgress(qreal progress)
+{
+    if (progress == m_convertProgress)
+        return;
+    m_convertProgress = progress;
+    Q_EMIT convertProgressChanged();
 }
 
 void Session::startRecording()
@@ -929,6 +948,7 @@ void Session::startRecording()
             setMode(RecordReady);
     });
     connect(m_recorder, &Recorder::finished, this, &Session::recordingFinished);
+    connect(m_recorder, &Recorder::convertProgress, this, &Session::setConvertProgress);
 
     m_recorded = 0;
     m_clock.start();
@@ -953,6 +973,7 @@ void Session::startRecording()
 
 void Session::recordingFinished(const QString &tempFile)
 {
+    setConvertProgress(-1);
     if (m_discard) {
         m_discard = false;
         QFile::remove(tempFile);

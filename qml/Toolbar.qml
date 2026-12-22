@@ -18,6 +18,8 @@ Item {
     readonly property bool frozen: session?.frozen ?? false
     readonly property bool recording: session?.mode === Session.Recording || session?.mode === Session.Paused
     readonly property bool busy: session?.mode === Session.Finishing
+    // Making the GIF or WebP from the finished recording.
+    readonly property bool converting: (session?.convertProgress ?? -1) >= 0
     readonly property color textColor: main.palette.windowText
     // All boxes as tall as the tallest visible one, so they line up.
     readonly property real boxHeight: Math.max(editBox.visible ? editBox.implicitHeight : 0,
@@ -266,12 +268,30 @@ Item {
                 }
                 ToolButton {
                     icon.name: "edit-delete"
-                    tip: KI18n.i18nc("@info:tooltip", "Discard this take and start over")
-                    enabled: bar.recording
+                    tip: bar.converting ? KI18n.i18nc("@info:tooltip", "Cancel and discard this take") : KI18n.i18nc("@info:tooltip", "Discard this take and start over")
+                    enabled: bar.recording || bar.converting
                     onClicked: bar.session.retryRecording()
+                }
+                QQC2.ProgressBar {
+                    visible: bar.converting
+                    Layout.preferredWidth: 140
+                    Layout.leftMargin: 8
+                    value: bar.session?.convertProgress ?? 0
+                    Accessible.name: KI18n.i18nc("@info recording is being converted", "Converting to %1", config.format.toUpperCase())
+                }
+                QQC2.Label {
+                    visible: bar.converting
+                    Layout.preferredWidth: percentMetrics.width
+                    Layout.leftMargin: 8
+                    horizontalAlignment: Text.AlignRight
+                    text: KI18n.i18nc("@info conversion progress", "%1%", Math.floor((bar.session?.convertProgress ?? 0) * 100))
+                    font.features: { "tnum": 1 }
+                    color: bar.textColor
+                    TextMetrics { id: percentMetrics; text: "100%"; font: timeLabel.font }
                 }
                 QQC2.Label {
                     id: timeLabel
+                    visible: !bar.converting
                     // Fixed width, so the bar does not jitter while counting.
                     Layout.preferredWidth: Math.max(implicitWidth, timeMetrics.width)
                     Layout.leftMargin: 6

@@ -1,13 +1,13 @@
 # Builds Kapture from this checkout.
 pkgname=kapture
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Fast screenshots and screen recordings for KDE Plasma (Wayland)"
 arch=('x86_64')
 url="https://github.com/LabyStudio/kapture"
 license=('MIT')
 depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'kwin' 'kglobalaccel' 'knotifications' 'ki18n' 'kirigami' 'kirigami-addons'
-         'qqc2-desktop-style' 'layer-shell-qt' 'kwayland' 'kpipewire' 'pipewire')
+         'qqc2-desktop-style' 'layer-shell-qt' 'kwayland' 'kpipewire' 'pipewire' 'ffmpeg')
 optdepends=('libva-mesa-driver: hardware video encoding on AMD'
             'intel-media-driver: hardware video encoding on Intel')
 makedepends=('cmake' 'extra-cmake-modules' 'ninja' 'plasma-wayland-protocols')

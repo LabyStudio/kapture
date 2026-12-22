@@ -40,6 +40,7 @@ Keyboard → Shortcuts → Spectacle. All keys can be changed there under Kaptur
 
 - KDE Plasma 6 on Wayland
 - PipeWire
+- FFmpeg (for GIF and WebP recordings)
 
 ## Install
 
